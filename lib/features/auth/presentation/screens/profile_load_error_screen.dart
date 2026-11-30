@@ -64,7 +64,7 @@ class ProfileLoadErrorScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     'Anda berhasil masuk, tetapi data profil tidak dapat '
-                    'diambil dari Supabase.',
+                    'diambil dari server.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,

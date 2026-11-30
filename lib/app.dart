@@ -78,7 +78,7 @@ class _ConfigurationErrorBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Konfigurasi Supabase Belum Siap',
+                    'Konfigurasi Server Belum Siap',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,

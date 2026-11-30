@@ -85,7 +85,7 @@ class ProfileTab extends StatelessWidget {
           const SizedBox(height: 24),
           const SectionHeader(
             title: 'Informasi Akun',
-            subtitle: 'Data profil yang tersimpan di Supabase.',
+            subtitle: 'Data profil yang tersimpan di server.',
             compact: true,
           ),
           const SizedBox(height: 10),
@@ -259,7 +259,7 @@ class ProfileTab extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Versi 1.0.0 • Supabase Cloud',
+            'Versi 1.0.0',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: colorScheme.onSurfaceVariant,

@@ -276,7 +276,7 @@ class _WelcomeSheet extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                'Data tersimpan aman di Supabase Cloud',
+                'Data tersimpan aman di server',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,

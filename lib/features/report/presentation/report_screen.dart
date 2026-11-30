@@ -235,8 +235,8 @@ class _ReportScreenState extends State<ReportScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'PDF dibuat di perangkat dari data Supabase yang sudah '
-                      'difilter RLS. Rapor ditandatangani musyrifah penilai '
+                      'PDF dibuat di perangkat dari data yang sudah difilter '
+                      'sesuai hak akses. Rapor ditandatangani musyrifah penilai '
                       'dan ${ReportSignatures.directorName}.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onPrimaryContainer,

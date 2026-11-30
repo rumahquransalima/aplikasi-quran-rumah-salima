@@ -123,7 +123,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 message:
                     'Akun baru otomatis terdaftar sebagai mahasantri. '
                     'Peran musyrifah dan penugasan cabang ditetapkan oleh '
-                    'admin melalui dashboard Supabase.',
+                    'admin melalui dashboard.'
               ),
               const SizedBox(height: 20),
               TextFormField(

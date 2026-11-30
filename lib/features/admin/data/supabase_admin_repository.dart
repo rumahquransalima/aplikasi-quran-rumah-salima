@@ -345,7 +345,7 @@ class SupabaseAdminRepository implements AdminRepository {
       '42501' =>
         'Akses ditolak. Pastikan akun Anda masih admin dan aktif.',
       '42P01' =>
-        'Tabel database belum tersedia. Jalankan migration Supabase terlebih '
+        'Tabel database belum tersedia. Jalankan migration database terlebih '
             'dahulu.',
       _ => 'Operasi gagal dijalankan. Periksa data yang diisi lalu coba lagi.',
     };

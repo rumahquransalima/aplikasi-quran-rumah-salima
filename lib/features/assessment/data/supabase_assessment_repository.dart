@@ -387,10 +387,10 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
   String _mapPostgrestError(PostgrestException error) {
     return switch (error.code) {
       '42P01' =>
-        'Tabel database belum tersedia. Jalankan migration Supabase terlebih '
+        'Tabel database belum tersedia. Jalankan migration database terlebih '
             'dahulu.',
       '42501' =>
-        'Akses ditolak oleh kebijakan RLS Supabase. Pastikan akun aktif dan '
+        'Akses ditolak oleh kebijakan akses data. Pastikan akun aktif dan '
             'mempunyai penugasan cabang.',
       '23514' =>
         'Data ditolak oleh validasi database. Periksa format juz (1a–10b), '

@@ -38,16 +38,16 @@ abstract final class SupabaseConfig {
   static void validate() {
     if (url.isEmpty) {
       throw const SupabaseConfigException(
-        'SUPABASE_URL belum diisi.\n\n'
-        'Salin env.example.json menjadi env.json, lalu isi URL proyek '
-        'Supabase Cloud Anda (format: https://xxxx.supabase.co).',
+        'URL server belum diisi.\n\n'
+        'Salin env.example.json menjadi env.json, lalu isi URL server '
+        'Anda (format: https://alamat-server-anda.com).',
       );
     }
 
     if (publishableKey.isEmpty) {
       throw const SupabaseConfigException(
-        'SUPABASE_PUBLISHABLE_KEY (atau SUPABASE_ANON_KEY) belum diisi.\n\n'
-        'Gunakan publishable/anon key dari Supabase Dashboard '
+        'Kunci akses (publishable/anon key) belum diisi.\n\n'
+        'Gunakan publishable/anon key dari dashboard backend '
         '(Project Settings > API). Jangan gunakan service_role/secret key.',
       );
     }
@@ -55,22 +55,22 @@ abstract final class SupabaseConfig {
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       throw const SupabaseConfigException(
-        'SUPABASE_URL tidak valid. Contoh yang benar: '
-        'https://abcdefghijklm.supabase.co',
+        'URL server tidak valid. Contoh yang benar: '
+        'https://alamat-server-anda.com',
       );
     }
 
     if (uri.scheme != 'https') {
       throw const SupabaseConfigException(
-        'SUPABASE_URL wajib menggunakan HTTPS karena aplikasi terhubung '
-        'ke Supabase Cloud, bukan database lokal.',
+        'URL server wajib menggunakan HTTPS karena aplikasi terhubung '
+        'ke server cloud, bukan database lokal.',
       );
     }
 
     if (uri.path.isNotEmpty) {
       throw const SupabaseConfigException(
-        'SUPABASE_URL harus berupa base URL proyek, tanpa /rest/v1 atau '
-        '/auth/v1. Contoh: https://abcdefghijklm.supabase.co',
+        'URL server harus berupa base URL, tanpa /rest/v1 atau '
+        '/auth/v1. Contoh: https://alamat-server-anda.com',
       );
     }
 

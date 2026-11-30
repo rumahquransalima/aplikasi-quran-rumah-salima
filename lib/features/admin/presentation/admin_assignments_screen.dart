@@ -127,7 +127,7 @@ class _AdminAssignmentsScreenState extends State<AdminAssignmentsScreen> {
       title: 'Penugasan Musyrifah',
       subtitle:
           'Satu musyrifah boleh ditugaskan di beberapa cabang. Akses data '
-          'digabung oleh RLS sesuai daftar penugasan.',
+          'digabung sesuai hak akses dan daftar penugasan.',
       isLoading: _isLoading,
       errorMessage: _errorMessage,
       onRefresh: _load,

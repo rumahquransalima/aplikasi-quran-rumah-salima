@@ -335,10 +335,10 @@ class SupabaseAuthRepository implements AuthRepository {
   String _mapPostgrestError(PostgrestException error) {
     return switch (error.code) {
       '42P01' =>
-        'Tabel database belum tersedia. Jalankan migration Supabase terlebih '
+        'Tabel database belum tersedia. Jalankan migration database terlebih '
             'dahulu.',
       '42501' =>
-        'Akses data ditolak oleh kebijakan RLS Supabase. Periksa policy dan '
+        'Akses data ditolak oleh kebijakan akses. Periksa policy dan '
             'status aktif akun Anda.',
       _ => 'Gagal memuat profil pengguna. Silakan coba lagi.',
     };

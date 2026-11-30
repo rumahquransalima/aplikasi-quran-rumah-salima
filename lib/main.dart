@@ -37,7 +37,7 @@ Future<void> main() async {
       const ConfigurationErrorApp(
         message:
             'Aplikasi gagal terhubung ke server. Periksa konfigurasi '
-            'Supabase dan koneksi internet Anda, lalu jalankan ulang '
+            'server dan koneksi internet Anda, lalu jalankan ulang '
             'aplikasi.',
       ),
     );

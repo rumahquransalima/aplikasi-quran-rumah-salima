@@ -146,8 +146,8 @@ class AdminHubScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Seluruh perubahan langsung tersimpan di Supabase '
-                            'dan dicatat sesuai policy RLS. Gunakan status '
+                            'Seluruh perubahan langsung tersimpan di server '
+                            'dan dicatat sesuai aturan akses. Gunakan status '
                             'nonaktif alih-alih menghapus agar histori '
                             'penilaian tetap utuh.',
                             style: theme.textTheme.bodySmall?.copyWith(
