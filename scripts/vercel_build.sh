@@ -27,6 +27,10 @@ if ! command -v flutter >/dev/null 2>&1; then
   export PATH="${SDK_DIR}/bin:${PATH}"
 fi
 
+# Build Vercel berjalan sebagai root sementara file SDK bisa dimiliki user lain,
+# sehingga git menolak repo Flutter dengan "detected dubious ownership".
+git config --global --add safe.directory "${SDK_DIR}"
+
 flutter --version
 flutter config --enable-web
 flutter pub get
