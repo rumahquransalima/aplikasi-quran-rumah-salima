@@ -66,6 +66,73 @@ flutter run --dart-define-from-file=env.json
 `env.json` tidak boleh di-commit. Jangan pernah memakai `service_role`/
 `secret key` di aplikasi client.
 
+### Menjalankan di Web
+
+Aplikasi ini sudah mendukung Flutter Web (folder `web/` sudah tersedia dan
+`AppLinks` otomatis memakai origin browser). Jalankan langsung di Chrome:
+
+```bash
+flutter run -d chrome --dart-define-from-file=env.json --web-port 8080
+```
+
+Build produksi lalu sajikan folder `build/web` sebagai situs statis:
+
+```bash
+flutter build web --release --dart-define-from-file=env.json
+# hasil ada di build/web, bisa diuji lokal dengan:
+python3 -m http.server 8080 --directory build/web
+```
+
+Sebelum dipakai di browser, daftarkan origin aplikasi di
+**Supabase Dashboard → Authentication → URL Configuration**:
+
+- **Site URL**: origin produksi, misalnya `https://salima.example.com`
+- **Redirect URLs**: `http://localhost:8080` (development) dan origin produksi
+
+Nilai `env.json` ikut ter-embed ke bundle JavaScript saat build. Publishable/
+anon key memang aman untuk client karena akses data dibatasi RLS, tetapi jangan
+pernah memakai `service_role`/secret key.
+
+Hosting statis apa pun bisa dipakai (Firebase Hosting, Netlify, Vercel,
+Cloudflare Pages). Tidak perlu aturan rewrite khusus karena aplikasi tidak
+memakai routing berbasis URL, tetapi `base href` harus sesuai jika disajikan
+di sub-path (`flutter build web --base-href /sub-path/`).
+
+### Deploy ke Vercel
+
+Repo ini menyertakan `vercel.json` dan `scripts/vercel_build.sh`. Karena Vercel
+tidak menyediakan Flutter di build image-nya, skrip tersebut mengunduh Flutter
+stabil (default `3.47.9`, bisa dioverride lewat env `FLUTTER_VERSION`) lalu
+menjalankan `flutter build web --release`.
+
+**Opsi A — Deploy prebuilt dari lokal (paling cepat):**
+
+```bash
+flutter build web --release --dart-define-from-file=env.json
+npx vercel login
+npx vercel deploy build/web --prod
+```
+
+Tidak perlu mengatur environment variable di Vercel karena konfigurasi Supabase
+sudah ter-embed saat build lokal.
+
+**Opsi B — Auto-deploy dari GitHub (disarankan untuk jangka panjang):**
+
+1. Import repo di <https://vercel.com/new>.
+2. Framework Preset: **Other**. Biarkan Build/Install Command mengikuti
+   `vercel.json` (build: `bash scripts/vercel_build.sh`, output: `build/web`).
+3. Tambahkan Environment Variables untuk **Production** dan **Preview**:
+   - `SUPABASE_URL`
+   - `SUPABASE_PUBLISHABLE_KEY` (atau `SUPABASE_ANON_KEY`)
+4. Deploy. Build pertama lebih lama karena mengunduh SDK Flutter.
+
+Setelah mendapat domain (misalnya `https://salima.vercel.app`), daftarkan di
+**Supabase Dashboard → Authentication → URL Configuration**:
+
+- **Site URL**: `https://salima.vercel.app`
+- **Redirect URLs**: `https://salima.vercel.app/**` (tambahkan juga URL preview
+  `https://*.vercel.app/**` jika perlu menguji dari deployment preview).
+
 ## Keepalive Supabase (Cegah Pause)
 
 Project Supabase free tier di-pause setelah lama tanpa aktivitas. Repo ini

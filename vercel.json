@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "echo 'Proyek Flutter: tidak ada dependency npm yang perlu dipasang'",
+  "buildCommand": "bash scripts/vercel_build.sh",
+  "outputDirectory": "build/web"
+}
