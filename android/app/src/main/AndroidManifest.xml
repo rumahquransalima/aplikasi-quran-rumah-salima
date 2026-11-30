@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- APK release juga butuh akses jaringan untuk terhubung ke server. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Rumah Qur'an Salima"
         android:name="${applicationName}"
