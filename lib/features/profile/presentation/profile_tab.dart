@@ -9,11 +9,13 @@ import '../../admin/presentation/admin_hub_screen.dart';
 import '../../auth/domain/app_user.dart';
 import '../../auth/domain/auth_exception.dart';
 import '../../auth/presentation/cubit/auth_cubit.dart';
+import '../../guide/presentation/guide_screen.dart';
 
 class ProfileTab extends StatelessWidget {
-  const ProfileTab({super.key, required this.user});
+  const ProfileTab({super.key, required this.user, required this.onOpenTab});
 
   final AppUser user;
+  final ValueChanged<int> onOpenTab;
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final shouldSignOut = await showDialog<bool>(
@@ -208,6 +210,39 @@ class ProfileTab extends StatelessWidget {
                     ),
             ),
           ),
+          const SizedBox(height: 24),
+          const SectionHeader(
+            title: 'Bantuan',
+            subtitle: 'Pelajari aplikasi langkah demi langkah.',
+            compact: true,
+          ),
+          const SizedBox(height: 10),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.emeraldMist,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.menu_book_outlined,
+                  size: 20,
+                  color: AppColors.emerald,
+                ),
+              ),
+              title: const Text('Panduan Penggunaan'),
+              subtitle: const Text('Panduan lengkap sesuai peran Anda.'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => GuideScreen(user: user, onOpenTab: onOpenTab),
+                ),
+              ),
+            ),
+          ),
           if (user.isAdmin) ...[
             const SizedBox(height: 24),
             const SectionHeader(
@@ -252,9 +287,7 @@ class ProfileTab extends StatelessWidget {
             label: const Text('Keluar dari Akun'),
             style: OutlinedButton.styleFrom(
               foregroundColor: colorScheme.error,
-              side: BorderSide(
-                color: colorScheme.error.withValues(alpha: 0.5),
-              ),
+              side: BorderSide(color: colorScheme.error.withValues(alpha: 0.5)),
             ),
           ),
           const SizedBox(height: 16),
@@ -445,9 +478,7 @@ class _HeroAction extends StatelessWidget {
       child: Material(
         color: Colors.white.withValues(alpha: 0.12),
         shape: CircleBorder(
-          side: BorderSide(
-            color: AppColors.gold.withValues(alpha: 0.38),
-          ),
+          side: BorderSide(color: AppColors.gold.withValues(alpha: 0.38)),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

@@ -12,10 +12,17 @@ import 'features/auth/presentation/cubit/auth_cubit.dart';
 /// AuthCubit ditempatkan di atas MaterialApp agar semua route (termasuk layar
 /// login/register yang di-push) dapat mengakses status sesi yang sama.
 class RumahQuranSalimaApp extends StatelessWidget {
-  const RumahQuranSalimaApp({super.key, this.authRepository});
+  const RumahQuranSalimaApp({
+    super.key,
+    this.authRepository,
+    this.enableFirstRunGuide = true,
+  });
 
   /// Dapat diinjeksi pada widget test.
   final AuthRepository? authRepository;
+
+  /// Dimatikan pada integration test agar layar panduan tidak menghalangi alur.
+  final bool enableFirstRunGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +35,7 @@ class RumahQuranSalimaApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: ThemeMode.light,
-        home: const AuthGate(),
+        home: AuthGate(enableFirstRunGuide: enableFirstRunGuide),
       ),
     );
   }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../auth/domain/app_user.dart';
+import '../../guide/data/guide_progress_store.dart';
+import '../../guide/presentation/guide_intro_screen.dart';
 import '../../history/presentation/history_tab.dart';
 import '../../profile/presentation/profile_tab.dart';
 import '../../progress/presentation/progress_tab.dart';
@@ -10,9 +12,16 @@ import 'home_tab.dart';
 
 /// Shell utama setelah login dengan empat tab sesuai technical guidelines.
 class MainShellScreen extends StatefulWidget {
-  const MainShellScreen({super.key, required this.user});
+  const MainShellScreen({
+    super.key,
+    required this.user,
+    this.enableFirstRunGuide = true,
+  });
 
   final AppUser user;
+
+  /// Menampilkan panduan sambutan sekali setelah login pertama.
+  final bool enableFirstRunGuide;
 
   @override
   State<MainShellScreen> createState() => _MainShellScreenState();
@@ -34,6 +43,30 @@ class _MainShellScreenState extends State<MainShellScreen>
     );
     _tabFade = Tween<double>(begin: 0.72, end: 1).animate(
       CurvedAnimation(parent: _tabFadeController, curve: AppMotion.standard),
+    );
+
+    if (widget.enableFirstRunGuide) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _maybeShowGuideIntro(),
+      );
+    }
+  }
+
+  Future<void> _maybeShowGuideIntro() async {
+    final store = GuideProgressStore();
+    final hasSeen = await store.hasSeenIntro(widget.user.id);
+    if (!mounted || hasSeen) {
+      return;
+    }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => GuideIntroScreen(
+          user: widget.user,
+          onOpenTab: _selectTab,
+          progressStore: store,
+        ),
+      ),
     );
   }
 
@@ -66,7 +99,7 @@ class _MainShellScreenState extends State<MainShellScreen>
             HomeTab(user: widget.user, onOpenTab: _selectTab),
             ProgressTab(user: widget.user),
             HistoryTab(user: widget.user),
-            ProfileTab(user: widget.user),
+            ProfileTab(user: widget.user, onOpenTab: _selectTab),
           ],
         ),
       ),
@@ -117,9 +150,7 @@ class _SalimaBottomNav extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLowest,
-        border: Border(
-          top: BorderSide(color: colorScheme.outlineVariant),
-        ),
+        border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D13382D),

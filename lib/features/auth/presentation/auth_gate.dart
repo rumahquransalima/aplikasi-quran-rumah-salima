@@ -11,7 +11,9 @@ import 'screens/welcome_screen.dart';
 
 /// Menentukan layar berdasarkan status sesi dan profil pengguna.
 class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
+  const AuthGate({super.key, this.enableFirstRunGuide = true});
+
+  final bool enableFirstRunGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +22,10 @@ class AuthGate extends StatelessWidget {
         return switch (state) {
           AuthInitial() || AuthLoading() => const _AuthLoadingScreen(),
           AuthUnauthenticated() => const WelcomeScreen(),
-          AuthAuthenticated(:final user) => MainShellScreen(user: user),
+          AuthAuthenticated(:final user) => MainShellScreen(
+            user: user,
+            enableFirstRunGuide: enableFirstRunGuide,
+          ),
           AuthInactive(:final user) => InactiveAccountScreen(user: user),
           AuthPasswordRecovery() => const ResetPasswordScreen(),
           AuthFailure(:final message) => ProfileLoadErrorScreen(

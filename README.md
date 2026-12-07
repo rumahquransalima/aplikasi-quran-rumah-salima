@@ -46,6 +46,9 @@ Tambahan setelah roadmap awal:
 - [x] **Ubah nama/telepon** sendiri dari tab Profil.
 - [x] **Rubrik penilaian custom** per kategori & predikat (deskripsi + rentang
       nilai), tampil sebagai panduan di form penilaian.
+- [x] **Panduan penggunaan in-app per role** — 14 bab admin, 9 bab musyrifah,
+      7 bab mahasantri; progres tersimpan lokal per akun, muncul sekali setelah
+      login pertama, dan bisa dibuka lagi dari **Profil → Panduan Penggunaan**.
 
 > Catatan: implementasi di atas sudah lolos `flutter analyze` dan `flutter
 test`, tetapi belum diuji di perangkat dengan proyek Supabase asli. Alur
