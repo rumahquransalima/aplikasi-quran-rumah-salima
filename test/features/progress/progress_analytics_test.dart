@@ -10,13 +10,15 @@ Assessment _assessment({
   String id = 'a',
   String studentId = 's1',
   String studentName = 'Aisyah',
+  String branchId = 'b1',
+  String branchName = 'Cabang 1',
 }) {
   return Assessment(
     id: id,
     studentId: studentId,
     studentName: studentName,
-    branchId: 'b1',
-    branchName: 'Cabang 1',
+    branchId: branchId,
+    branchName: branchName,
     evaluatorId: 'u1',
     evaluatorName: 'Musyrifah',
     category: category,
@@ -185,5 +187,113 @@ void main() {
     expect(counts[AssessmentCategory.tahsin], 2);
     expect(counts[AssessmentCategory.murojaah], 1);
     expect(counts[AssessmentCategory.ziyadah], isNull);
+  });
+
+  test(
+    'branchSummaries mengelompokkan per cabang, menghitung cakupan, dan mengurutkan rata-rata',
+    () {
+      final rows = [
+        _assessment(
+          id: '1',
+          date: DateTime(2026, 11),
+          score: 80,
+          branchId: 'b1',
+          branchName: 'Cabang A',
+        ),
+        _assessment(
+          id: '2',
+          date: DateTime(2026, 11),
+          score: 90,
+          branchId: 'b1',
+          branchName: 'Cabang A',
+          studentId: 's2',
+          studentName: 'Fatimah',
+        ),
+        _assessment(
+          id: '3',
+          date: DateTime(2026, 11),
+          score: 95,
+          branchId: 'b2',
+          branchName: 'Cabang B',
+          studentId: 's3',
+          studentName: 'Khadijah',
+        ),
+      ];
+
+      final result = ProgressAnalytics.branchSummaries(
+        rows,
+        rosterCounts: const {'b1': 4, 'b2': 2},
+      );
+
+      expect(result.map((entry) => entry.branchName), ['Cabang B', 'Cabang A']);
+      expect(result[0].averageScore, 95);
+      expect(result[1].averageScore, 85);
+      expect(result[1].studentCount, 2);
+      expect(result[1].assessmentCount, 2);
+      expect(result[1].coverage, 0.5);
+    },
+  );
+
+  test(
+    'branchSummaries menaruh cabang tanpa nilai numerik di akhir dan coverage null tanpa roster',
+    () {
+      final rows = [
+        _assessment(
+          id: '1',
+          date: DateTime(2026, 11),
+          branchId: 'b1',
+          branchName: 'Cabang A',
+        ),
+        _assessment(
+          id: '2',
+          date: DateTime(2026, 11),
+          score: 80,
+          branchId: 'b2',
+          branchName: 'Cabang B',
+          studentId: 's2',
+          studentName: 'Fatimah',
+        ),
+      ];
+
+      final result = ProgressAnalytics.branchSummaries(rows);
+
+      expect(result.map((entry) => entry.branchId), ['b2', 'b1']);
+      expect(result[0].averageScore, 80);
+      expect(result[1].averageScore, isNull);
+      expect(result[1].coverage, isNull);
+    },
+  );
+
+  test('trendAnchor mengikuti periode, data terbaru, atau jam sekarang', () {
+    final now = DateTime(2026, 12, 7);
+    final rows = [
+      _assessment(id: '1', date: DateTime(2026, 9, 10)),
+      _assessment(id: '2', date: DateTime(2026, 11, 20)),
+    ];
+
+    expect(
+      ProgressAnalytics.trendAnchor(
+        assessments: rows,
+        periodEnd: DateTime(2026, 12, 31),
+        now: now,
+      ),
+      now,
+    );
+    expect(
+      ProgressAnalytics.trendAnchor(
+        assessments: rows,
+        periodEnd: DateTime(2026, 6, 30),
+        now: now,
+      ),
+      DateTime(2026, 6, 30),
+    );
+    expect(
+      ProgressAnalytics.trendAnchor(assessments: rows, now: now),
+      DateTime(2026, 11, 20),
+    );
+    expect(
+      ProgressAnalytics.trendAnchor(assessments: const [], now: now),
+      now,
+    );
   });
 }

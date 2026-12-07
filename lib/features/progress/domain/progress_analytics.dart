@@ -52,6 +52,36 @@ class PeriodComparison {
   }
 }
 
+/// Ringkasan agregat satu cabang untuk perbandingan lintas cabang.
+class BranchSummary {
+  const BranchSummary({
+    required this.branchId,
+    required this.branchName,
+    required this.assessmentCount,
+    required this.studentCount,
+    required this.averageScore,
+    this.rosterCount,
+  });
+
+  final String branchId;
+  final String branchName;
+  final int assessmentCount;
+  final int studentCount;
+  final double? averageScore;
+
+  /// Jumlah santri aktif di cabang saat ini, bila diketahui.
+  final int? rosterCount;
+
+  /// Proporsi santri yang sudah dinilai pada filter ini.
+  double? get coverage {
+    final total = rosterCount;
+    if (total == null || total == 0) {
+      return null;
+    }
+    return studentCount / total;
+  }
+}
+
 /// Perhitungan statistik grafik yang bebas dari widget agar dapat diuji.
 abstract final class ProgressAnalytics {
   /// Peringkat dihitung hanya dari penilaian bernilai numerik. Mahasantri
@@ -183,6 +213,76 @@ abstract final class ProgressAnalytics {
       return null;
     }
     return scores.reduce((a, b) => a + b) / scores.length;
+  }
+
+  /// Mengelompokkan penilaian per snapshot cabang penilaian.
+  static List<BranchSummary> branchSummaries(
+    Iterable<Assessment> assessments, {
+    Map<String, int> rosterCounts = const {},
+  }) {
+    final grouped = <String, List<Assessment>>{};
+    for (final assessment in assessments) {
+      grouped
+          .putIfAbsent(assessment.branchId, () => [])
+          .add(assessment);
+    }
+
+    final summaries = <BranchSummary>[];
+    for (final entry in grouped.entries) {
+      final rows = entry.value;
+      summaries.add(
+        BranchSummary(
+          branchId: entry.key,
+          branchName: rows.first.branchName,
+          assessmentCount: rows.length,
+          studentCount: rows.map((row) => row.studentId).toSet().length,
+          averageScore: averageScore(rows),
+          rosterCount: rosterCounts[entry.key],
+        ),
+      );
+    }
+
+    summaries.sort((first, second) {
+      final firstScore = first.averageScore;
+      final secondScore = second.averageScore;
+      if (firstScore != null && secondScore == null) {
+        return -1;
+      }
+      if (firstScore == null && secondScore != null) {
+        return 1;
+      }
+      if (firstScore != null && secondScore != null) {
+        final byScore = secondScore.compareTo(firstScore);
+        if (byScore != 0) {
+          return byScore;
+        }
+      }
+      return first.branchName.toLowerCase().compareTo(
+        second.branchName.toLowerCase(),
+      );
+    });
+
+    return summaries;
+  }
+
+  /// Jangkar grafik tren: akhir periode, data terbaru, atau waktu sekarang.
+  static DateTime trendAnchor({
+    required Iterable<Assessment> assessments,
+    DateTime? periodEnd,
+    DateTime? now,
+  }) {
+    final clock = now ?? DateTime.now();
+    if (periodEnd != null) {
+      return periodEnd.isAfter(clock) ? clock : periodEnd;
+    }
+
+    DateTime? latest;
+    for (final assessment in assessments) {
+      if (latest == null || assessment.assessmentDate.isAfter(latest)) {
+        latest = assessment.assessmentDate;
+      }
+    }
+    return latest ?? clock;
   }
 
   static Predicate? dominantPredicate(Iterable<Assessment> assessments) {
