@@ -81,4 +81,50 @@ void main() {
     expect(query.limit, 25);
     expect(query.offset, 50);
   });
+
+  test('fetchAllAssessmentsResult menandai data yang terpotong', () async {
+    final repository = _PagedRepository(5);
+
+    final result = await repository.fetchAllAssessmentsResult(
+      const AssessmentQuery(),
+      pageSize: 2,
+      maxRows: 3,
+    );
+
+    expect(result.assessments.map((assessment) => assessment.id), [
+      'a0',
+      'a1',
+      'a2',
+    ]);
+    expect(result.truncated, isTrue);
+  });
+
+  test('fetchAllAssessmentsResult tidak menandai data yang pas', () async {
+    final repository = _PagedRepository(4);
+
+    final result = await repository.fetchAllAssessmentsResult(
+      const AssessmentQuery(),
+      pageSize: 2,
+      maxRows: 4,
+    );
+
+    expect(result.assessments, hasLength(4));
+    expect(result.truncated, isFalse);
+  });
+
+  test(
+    'fetchAllAssessmentsResult mendeteksi sisa data tepat di batas maksimum',
+    () async {
+      final repository = _PagedRepository(5);
+
+      final result = await repository.fetchAllAssessmentsResult(
+        const AssessmentQuery(),
+        pageSize: 2,
+        maxRows: 4,
+      );
+
+      expect(result.assessments, hasLength(4));
+      expect(result.truncated, isTrue);
+    },
+  );
 }
