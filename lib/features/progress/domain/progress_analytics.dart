@@ -1,4 +1,5 @@
 import '../../assessment/domain/assessment.dart';
+import '../../assessment/domain/student_option.dart';
 
 /// Satu titik data tren bulanan.
 class MonthlyTrendPoint {
@@ -80,6 +81,32 @@ class BranchSummary {
     }
     return studentCount / total;
   }
+}
+
+/// Alasan seorang mahasantri masuk daftar perlu perhatian.
+enum AttentionReason { declining, lowScore, notAssessed, stale }
+
+/// Satu baris perhatian musyrifah/admin untuk seorang mahasantri.
+class StudentAttentionEntry {
+  const StudentAttentionEntry({
+    required this.studentId,
+    required this.studentName,
+    required this.branchName,
+    required this.reason,
+    this.averageScore,
+    this.delta,
+    this.lastAssessmentDate,
+    this.assessmentCount = 0,
+  });
+
+  final String studentId;
+  final String studentName;
+  final String branchName;
+  final AttentionReason reason;
+  final double? averageScore;
+  final double? delta;
+  final DateTime? lastAssessmentDate;
+  final int assessmentCount;
 }
 
 /// Perhitungan statistik grafik yang bebas dari widget agar dapat diuji.
@@ -283,6 +310,135 @@ abstract final class ProgressAnalytics {
       }
     }
     return latest ?? clock;
+  }
+
+  /// Mendeteksi mahasantri yang perlu perhatian pada filter yang aktif.
+  ///
+  /// Setiap santri hanya mendapat satu alasan, dengan prioritas
+  /// menurun → nilai rendah → belum dinilai → sudah lama tidak dinilai.
+  static List<StudentAttentionEntry> studentsNeedingAttention({
+    required Iterable<Assessment> current,
+    required Iterable<Assessment> previous,
+    required Iterable<StudentOption> roster,
+    String? branchId,
+    DateTime? now,
+    double lowScoreThreshold = 75,
+    double declineThreshold = 5,
+    int staleDays = 30,
+    int limit = 5,
+  }) {
+    final anchor = now ?? DateTime.now();
+
+    final currentByStudent = <String, List<Assessment>>{};
+    for (final assessment in current) {
+      currentByStudent
+          .putIfAbsent(assessment.studentId, () => [])
+          .add(assessment);
+    }
+    final previousByStudent = <String, List<Assessment>>{};
+    for (final assessment in previous) {
+      previousByStudent
+          .putIfAbsent(assessment.studentId, () => [])
+          .add(assessment);
+    }
+
+    final entries = <StudentAttentionEntry>[];
+    for (final student in roster) {
+      if (!student.isActive) {
+        continue;
+      }
+      if (branchId != null && student.branchId != branchId) {
+        continue;
+      }
+
+      final currentRows = currentByStudent[student.id] ?? const <Assessment>[];
+      final previousRows =
+          previousByStudent[student.id] ?? const <Assessment>[];
+      final average = averageScore(currentRows);
+      final previousAverage = averageScore(previousRows);
+
+      DateTime? last;
+      for (final row in currentRows) {
+        if (last == null || row.assessmentDate.isAfter(last)) {
+          last = row.assessmentDate;
+        }
+      }
+
+      final delta = average != null && previousAverage != null
+          ? average - previousAverage
+          : null;
+
+      AttentionReason? reason;
+      if (currentRows.isNotEmpty &&
+          delta != null &&
+          delta <= -declineThreshold) {
+        reason = AttentionReason.declining;
+      } else if (average != null && average < lowScoreThreshold) {
+        reason = AttentionReason.lowScore;
+      } else if (currentRows.isEmpty) {
+        reason = AttentionReason.notAssessed;
+      } else if (last != null &&
+          anchor.difference(last).inDays > staleDays) {
+        reason = AttentionReason.stale;
+      }
+
+      if (reason == null) {
+        continue;
+      }
+
+      entries.add(
+        StudentAttentionEntry(
+          studentId: student.id,
+          studentName: student.fullName,
+          branchName: student.branchName,
+          reason: reason,
+          averageScore: average,
+          delta: delta,
+          lastAssessmentDate: last,
+          assessmentCount: currentRows.length,
+        ),
+      );
+    }
+
+    entries.sort((first, second) {
+      final byReason = first.reason.index.compareTo(second.reason.index);
+      if (byReason != 0) {
+        return byReason;
+      }
+      switch (first.reason) {
+        case AttentionReason.declining:
+          final firstDelta = first.delta ?? 0;
+          final secondDelta = second.delta ?? 0;
+          final byDelta = firstDelta.compareTo(secondDelta);
+          if (byDelta != 0) {
+            return byDelta;
+          }
+        case AttentionReason.lowScore:
+          final firstScore = first.averageScore ?? double.infinity;
+          final secondScore = second.averageScore ?? double.infinity;
+          final byScore = firstScore.compareTo(secondScore);
+          if (byScore != 0) {
+            return byScore;
+          }
+        case AttentionReason.notAssessed:
+          final byName = first.studentName.toLowerCase().compareTo(
+            second.studentName.toLowerCase(),
+          );
+          if (byName != 0) {
+            return byName;
+          }
+        case AttentionReason.stale:
+          final firstDate = first.lastAssessmentDate ?? anchor;
+          final secondDate = second.lastAssessmentDate ?? anchor;
+          final byDate = firstDate.compareTo(secondDate);
+          if (byDate != 0) {
+            return byDate;
+          }
+      }
+      return first.studentName.compareTo(second.studentName);
+    });
+
+    return entries.take(limit).toList(growable: false);
   }
 
   static Predicate? dominantPredicate(Iterable<Assessment> assessments) {

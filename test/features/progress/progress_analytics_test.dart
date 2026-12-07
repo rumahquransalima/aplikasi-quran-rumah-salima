@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rumah_quran_salima/features/assessment/domain/assessment.dart';
+import 'package:rumah_quran_salima/features/assessment/domain/student_option.dart';
 import 'package:rumah_quran_salima/features/progress/domain/progress_analytics.dart';
 
 Assessment _assessment({
@@ -26,6 +27,21 @@ Assessment _assessment({
     predicate: predicate,
     numericScore: score,
     createdAt: date,
+  );
+}
+
+StudentOption _student(
+  String id,
+  String name, {
+  String branchId = 'b1',
+  bool isActive = true,
+}) {
+  return StudentOption(
+    id: id,
+    fullName: name,
+    branchId: branchId,
+    branchName: 'Cabang 1',
+    isActive: isActive,
   );
 }
 
@@ -295,5 +311,92 @@ void main() {
       ProgressAnalytics.trendAnchor(assessments: const [], now: now),
       now,
     );
+  });
+
+  test('menurun mengalahkan nilai rendah dan menghitung delta', () {
+    final result = ProgressAnalytics.studentsNeedingAttention(
+      current: [
+        _assessment(
+          id: '1',
+          date: DateTime(2026, 11),
+          score: 70,
+          studentId: 's1',
+          studentName: 'Aisyah',
+        ),
+      ],
+      previous: [
+        _assessment(
+          id: '2',
+          date: DateTime(2026, 10),
+          score: 80,
+          studentId: 's1',
+          studentName: 'Aisyah',
+        ),
+      ],
+      roster: [_student('s1', 'Aisyah')],
+      now: DateTime(2026, 12, 7),
+    );
+
+    expect(result.single.reason, AttentionReason.declining);
+    expect(result.single.delta, -10);
+  });
+
+  test('nilai rendah, belum dinilai, dan lama tidak dinilai memakai prioritas benar', () {
+    final result = ProgressAnalytics.studentsNeedingAttention(
+      current: [
+        _assessment(
+          id: '1',
+          date: DateTime(2026, 11),
+          score: 70,
+          studentId: 's1',
+          studentName: 'Aisyah',
+        ),
+        _assessment(
+          id: '2',
+          date: DateTime(2025, 1, 1),
+          score: 90,
+          studentId: 's3',
+          studentName: 'Khadijah',
+        ),
+      ],
+      previous: const [],
+      roster: [
+        _student('s1', 'Aisyah'),
+        _student('s2', 'Fatimah'),
+        _student('s3', 'Khadijah'),
+      ],
+      now: DateTime(2026, 12, 7),
+    );
+
+    expect(result.map((entry) => entry.reason), [
+      AttentionReason.lowScore,
+      AttentionReason.notAssessed,
+      AttentionReason.stale,
+    ]);
+  });
+
+  test('mengabaikan santri nonaktif dan cabang lain, serta membatasi lima', () {
+    final roster = [
+      for (var index = 0; index < 7; index++)
+        _student('s$index', 'Santri $index'),
+      _student('inactive', 'Nonaktif', isActive: false),
+      _student('other', 'Cabang Lain', branchId: 'b2'),
+    ];
+
+    final result = ProgressAnalytics.studentsNeedingAttention(
+      current: const [],
+      previous: const [],
+      roster: roster,
+      branchId: 'b1',
+      now: DateTime(2026, 12, 7),
+    );
+
+    expect(result, hasLength(5));
+    expect(
+      result.every((entry) => entry.reason == AttentionReason.notAssessed),
+      isTrue,
+    );
+    expect(result.any((entry) => entry.studentId == 'inactive'), isFalse);
+    expect(result.any((entry) => entry.studentId == 'other'), isFalse);
   });
 }
