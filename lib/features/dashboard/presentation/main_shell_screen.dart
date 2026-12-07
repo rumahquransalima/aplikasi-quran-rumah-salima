@@ -16,12 +16,16 @@ class MainShellScreen extends StatefulWidget {
     super.key,
     required this.user,
     this.enableFirstRunGuide = true,
+    this.guideProgressStore,
   });
 
   final AppUser user;
 
   /// Menampilkan panduan sambutan sekali setelah login pertama.
   final bool enableFirstRunGuide;
+
+  /// Dapat diinjeksi pada widget test.
+  final GuideProgressStore? guideProgressStore;
 
   @override
   State<MainShellScreen> createState() => _MainShellScreenState();
@@ -53,7 +57,7 @@ class _MainShellScreenState extends State<MainShellScreen>
   }
 
   Future<void> _maybeShowGuideIntro() async {
-    final store = GuideProgressStore();
+    final store = widget.guideProgressStore ?? GuideProgressStore();
     final hasSeen = await store.hasSeenIntro(widget.user.id);
     if (!mounted || hasSeen) {
       return;
@@ -68,6 +72,10 @@ class _MainShellScreenState extends State<MainShellScreen>
         ),
       ),
     );
+
+    // Tutup lewat tombol, tombol kembali, atau swipe tetap dianggap sudah
+    // melihat intro agar tidak muncul berulang di login berikutnya.
+    await store.markIntroSeen(widget.user.id);
   }
 
   @override

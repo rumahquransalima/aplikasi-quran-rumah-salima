@@ -5,7 +5,7 @@ import 'package:rumah_quran_salima/features/auth/domain/app_user.dart';
 import 'package:rumah_quran_salima/features/auth/domain/user_role.dart';
 import 'package:rumah_quran_salima/features/guide/data/guide_progress_store.dart';
 import 'package:rumah_quran_salima/features/guide/domain/guide_content.dart';
-import 'package:rumah_quran_salima/features/guide/presentation/guide_chapter_screen.dart';
+import 'package:rumah_quran_salima/features/guide/domain/guide_models.dart';
 import 'package:rumah_quran_salima/features/guide/presentation/guide_intro_screen.dart';
 import 'package:rumah_quran_salima/features/guide/presentation/guide_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,28 +41,88 @@ void main() {
     expect(await store.loadCompleted(user.id), contains('admin-masuk'));
   });
 
-  testWidgets('Coba sekarang pada bab tab memanggil onOpenTab', (tester) async {
-    var openedTab = -1;
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: GuideChapterScreen(
-          user: _user(),
-          chapter: GuideContent.admin.first,
-          onOpenTab: (index) => openedTab = index,
-          progressStore: GuideProgressStore(),
-        ),
+  final admin = _user();
+  final mahasantri = _user(
+    id: 'user-2',
+    fullName: 'Maryam',
+    role: UserRole.mahasantri,
+  );
+  final tabCases = <({AppUser user, GuideChapter chapter, int index})>[
+    (user: admin, chapter: GuideContent.admin.first, index: 0),
+    (
+      user: admin,
+      chapter: GuideContent.admin.firstWhere(
+        (chapter) => chapter.target == GuideTarget.progressTab,
       ),
+      index: 1,
+    ),
+    (
+      user: admin,
+      chapter: GuideContent.admin.firstWhere(
+        (chapter) => chapter.target == GuideTarget.historyTab,
+      ),
+      index: 2,
+    ),
+    (
+      user: mahasantri,
+      chapter: GuideContent.mahasantri.firstWhere(
+        (chapter) => chapter.target == GuideTarget.profileTab,
+      ),
+      index: 3,
+    ),
+  ];
+
+  for (final tabCase in tabCases) {
+    testWidgets(
+      'Coba sekarang menutup panduan dan membuka tab ${tabCase.index}',
+      (tester) async {
+        var openedTab = -1;
+        final store = GuideProgressStore();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) {
+                return Scaffold(
+                  body: Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => GuideScreen(
+                            user: tabCase.user,
+                            onOpenTab: (index) => openedTab = index,
+                            progressStore: store,
+                          ),
+                        ),
+                      ),
+                      child: const Text('ROOT'),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('ROOT'));
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(find.text(tabCase.chapter.title), 300);
+        await tester.tap(find.text(tabCase.chapter.title));
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(find.text('Coba sekarang'), 300);
+        await tester.tap(find.text('Coba sekarang'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('ROOT'), findsOneWidget);
+        expect(find.text('Panduan ${tabCase.user.role.label}'), findsNothing);
+        expect(find.text('Coba sekarang'), findsNothing);
+        expect(openedTab, tabCase.index);
+      },
     );
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(find.text('Coba sekarang'), 300);
-    await tester.tap(find.text('Coba sekarang'));
-    await tester.pumpAndSettle();
-
-    expect(openedTab, 0);
-  });
+  }
 
   testWidgets('intro menandai sudah dilihat lalu membuka daftar bab', (
     tester,
@@ -134,12 +194,16 @@ void main() {
   });
 }
 
-AppUser _user() {
-  return const AppUser(
-    id: 'user-1',
-    fullName: 'Aisyah',
+AppUser _user({
+  String id = 'user-1',
+  String fullName = 'Aisyah',
+  UserRole role = UserRole.admin,
+}) {
+  return AppUser(
+    id: id,
+    fullName: fullName,
     email: 'aisyah@test.local',
-    role: UserRole.admin,
+    role: role,
     isActive: true,
   );
 }

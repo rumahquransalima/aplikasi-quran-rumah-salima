@@ -51,5 +51,15 @@ void main() {
         expectedTargets,
       );
     });
+
+    test('bab tautkan akun mengikuti alur layar Mahasantri', () {
+      final chapter = GuideContent.admin.firstWhere(
+        (chapter) => chapter.id == 'admin-tautkan-akun',
+      );
+      final steps = chapter.steps.join(' ');
+
+      expect(steps, contains('Akun mahasantri (opsional)'));
+      expect(steps, isNot(contains('Tautkan Akun')));
+    });
   });
 }

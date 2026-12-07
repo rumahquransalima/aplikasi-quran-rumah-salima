@@ -56,9 +56,9 @@ const List<GuideChapter> adminGuideChapters = [
     steps: [
       'Pastikan mahasantri sudah mendaftar akun dari layar Welcome.',
       'Buka Manajemen Data, lalu pilih "Mahasantri".',
-      'Cari nama mahasantri yang akan ditautkan.',
-      'Tekan aksi "Tautkan Akun".',
-      'Pilih akun yang sesuai, lalu simpan.',
+      'Ketuk baris mahasantri yang akan ditautkan.',
+      'Pada field "Akun mahasantri (opsional)", pilih akun yang sesuai.',
+      'Tekan "Simpan".',
     ],
     tip:
         'Satu akun hanya boleh terhubung ke satu data mahasantri. Jika akun '
