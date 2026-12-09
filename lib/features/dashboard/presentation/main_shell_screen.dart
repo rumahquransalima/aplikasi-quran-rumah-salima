@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/pwa/pwa_install.dart';
+import '../../../core/pwa/pwa_install_banner.dart';
+import '../../../core/pwa/pwa_install_prompt_store.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../auth/domain/app_user.dart';
@@ -35,7 +38,10 @@ class _MainShellScreenState extends State<MainShellScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _tabFadeController;
   late final Animation<double> _tabFade;
+  late final PwaInstallPromptStore _pwaPromptStore;
   int _selectedIndex = 0;
+  bool _showPwaBanner = false;
+  bool _isInstallingPwa = false;
 
   @override
   void initState() {
@@ -48,12 +54,127 @@ class _MainShellScreenState extends State<MainShellScreen>
     _tabFade = Tween<double>(begin: 0.72, end: 1).animate(
       CurvedAnimation(parent: _tabFadeController, curve: AppMotion.standard),
     );
+    _pwaPromptStore = PwaInstallPromptStore();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runShellHints());
+  }
+
+  /// Menampilkan panduan sambutan lebih dulu, lalu saran pemasangan PWA.
+  Future<void> _runShellHints() async {
+    if (widget.enableFirstRunGuide) {
+      await _maybeShowGuideIntro();
+    }
+    if (!mounted || !PwaInstall.isSupported) {
+      return;
+    }
 
     if (widget.enableFirstRunGuide) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _maybeShowGuideIntro(),
-      );
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (!mounted) {
+        return;
+      }
     }
+
+    // Event beforeinstallprompt kadang baru tersedia setelah aplikasi siap.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (PwaInstall.canPrompt || PwaInstall.isIosSafari) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (!mounted) {
+        return;
+      }
+    }
+
+    await _maybeShowPwaBanner();
+  }
+
+  Future<void> _maybeShowPwaBanner() async {
+    if (!mounted || PwaInstall.isStandalone) {
+      return;
+    }
+    if (!PwaInstall.canPrompt && !PwaInstall.isIosSafari) {
+      return;
+    }
+
+    final shouldShow = await _pwaPromptStore.shouldPrompt();
+    if (!mounted || !shouldShow) {
+      return;
+    }
+    setState(() => _showPwaBanner = true);
+  }
+
+  void _dismissPwaBanner() {
+    setState(() => _showPwaBanner = false);
+    _pwaPromptStore.snooze();
+  }
+
+  Future<void> _installPwa() async {
+    if (_isInstallingPwa) {
+      return;
+    }
+
+    if (PwaInstall.isIosSafari) {
+      await _showIosInstallInstructions();
+      await _pwaPromptStore.snooze(duration: const Duration(days: 14));
+      if (mounted) {
+        setState(() => _showPwaBanner = false);
+      }
+      return;
+    }
+
+    setState(() => _isInstallingPwa = true);
+    final result = await PwaInstall.prompt();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _isInstallingPwa = false);
+
+    if (result == PwaInstallResult.accepted) {
+      await _pwaPromptStore.markInstalled();
+      if (mounted) {
+        setState(() => _showPwaBanner = false);
+      }
+      return;
+    }
+
+    if (result == PwaInstallResult.dismissed) {
+      await _pwaPromptStore.snooze();
+      if (mounted) {
+        setState(() => _showPwaBanner = false);
+      }
+      return;
+    }
+
+    await _pwaPromptStore.snooze(duration: const Duration(days: 1));
+    if (!mounted) {
+      return;
+    }
+    setState(() => _showPwaBanner = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Pemasangan belum tersedia di browser ini.'),
+      ),
+    );
+  }
+
+  Future<void> _showIosInstallInstructions() {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Pasang di iPhone/iPad'),
+        content: const Text(
+          'Ketuk tombol Bagikan di Safari, lalu pilih “Tambah ke Layar '
+          'Utama”. Ikon Salima akan muncul di layar utama.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _maybeShowGuideIntro() async {
@@ -99,17 +220,37 @@ class _MainShellScreenState extends State<MainShellScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: FadeTransition(
-        opacity: _tabFade,
-        child: IndexedStack(
-          index: _selectedIndex,
-          children: [
-            HomeTab(user: widget.user, onOpenTab: _selectTab),
-            ProgressTab(user: widget.user),
-            HistoryTab(user: widget.user),
-            ProfileTab(user: widget.user, onOpenTab: _selectTab),
-          ],
-        ),
+      body: Stack(
+        children: [
+          FadeTransition(
+            opacity: _tabFade,
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: [
+                HomeTab(user: widget.user, onOpenTab: _selectTab),
+                ProgressTab(user: widget.user),
+                HistoryTab(user: widget.user),
+                ProfileTab(user: widget.user, onOpenTab: _selectTab),
+              ],
+            ),
+          ),
+          if (_showPwaBanner)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 14,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: PwaInstallBanner(
+                    onInstall: _installPwa,
+                    onDismiss: _dismissPwaBanner,
+                    isInstalling: _isInstallingPwa,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       bottomNavigationBar: _SalimaBottomNav(
         selectedIndex: _selectedIndex,

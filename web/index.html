@@ -31,6 +31,59 @@
 
   <title>Rumah Qur'an Salima</title>
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    Simpan event beforeinstallprompt agar dapat dipicu dari tombol Flutter.
+    Browser hanya mengizinkan prompt instalasi setelah ada interaksi pengguna.
+  -->
+  <script>
+    (function () {
+      var deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        deferredPrompt = event;
+      });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+      });
+
+      window.salimaPwa = {
+        canPrompt: function () {
+          return !!deferredPrompt;
+        },
+        isStandalone: function () {
+          return (
+            window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true
+          );
+        },
+        isIosSafari: function () {
+          var ua = window.navigator.userAgent;
+          var isIos =
+            /iphone|ipad|ipod/i.test(ua) ||
+            (window.navigator.platform === 'MacIntel' &&
+              window.navigator.maxTouchPoints > 1);
+          return isIos && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+        },
+        promptInstall: function () {
+          if (!deferredPrompt) {
+            return Promise.resolve('unavailable');
+          }
+          var event = deferredPrompt;
+          deferredPrompt = null;
+          event.prompt();
+          return event.userChoice.then(
+            function (choice) {
+              return choice && choice.outcome ? choice.outcome : 'dismissed';
+            },
+            function () {
+              return 'unavailable';
+            }
+          );
+        }
+      };
+    })();
+  </script>
 </head>
 <body>
   <!--
