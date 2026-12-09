@@ -401,8 +401,9 @@ atas, sebagian lebih mudah lewat UI.
 ### 5.2 Musyrifah
 
 1. **Home → Input Ziyadah / Murojaah / Tahsin / Tashih / Tasmi' / Juziah**.Khadijah Az-Zahra
-2. Pilih santri → pilih juz awal–akhir (1a–10b) → pilih predikat → isi nilai
-   numerik 0–100 (opsional) → isi catatan.
+2. Pilih santri → pilih juz awal–akhir (1a–10b) → pilih predikat → nilai
+   numerik 0–100 terisi otomatis dari rubrik (bisa diubah) → isi catatan.
+   Nilai numerik wajib ada agar penilaian masuk rata-rata, peringkat, dan tren.
 3. Simpan.
 
 Ketentuan form:

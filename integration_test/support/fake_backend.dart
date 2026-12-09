@@ -111,7 +111,8 @@ class FakeBackend {
             id: 'r-${category.value}-${predicate.name}',
             category: category,
             predicate: predicate,
-            description: '${category.label} ${predicate.label}: '
+            description:
+                '${category.label} ${predicate.label}: '
                 'bacaan lancar dan tartil sesuai target.',
             minScore: switch (predicate) {
               Predicate.mumtaz => 90,
@@ -355,10 +356,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<AppUser?> fetchCurrentUser() async => backend.currentAppUser;
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     final normalized = email.trim().toLowerCase();
     final user = _firstOrNull(
       backend.users.where((item) => item.email == normalized),
@@ -418,10 +416,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> updatePassword(String password) async {}
 
   @override
-  Future<void> updateProfile({
-    required String fullName,
-    String? phone,
-  }) async {
+  Future<void> updateProfile({required String fullName, String? phone}) async {
     final user = backend.currentUser;
     if (user == null) {
       throw const AuthRepositoryException('Sesi tidak ditemukan.');
@@ -462,14 +457,10 @@ class FakeAssessmentRepository implements AssessmentRepository {
           .toList();
     }
     if (query.branchId != null) {
-      result = result
-          .where((item) => item.branchId == query.branchId)
-          .toList();
+      result = result.where((item) => item.branchId == query.branchId).toList();
     }
     if (query.category != null) {
-      result = result
-          .where((item) => item.category == query.category)
-          .toList();
+      result = result.where((item) => item.category == query.category).toList();
     }
     if (query.from != null) {
       result = result
@@ -566,11 +557,9 @@ class FakeAssessmentRepository implements AssessmentRepository {
       juzStart: changes['juz_start'] as String? ?? old.juzStart,
       juzEnd: changes['juz_end'] as String? ?? old.juzEnd,
       predicate:
-          Predicate.tryParse(changes['predicate'] as String?) ??
-          old.predicate,
+          Predicate.tryParse(changes['predicate'] as String?) ?? old.predicate,
       numericScore:
-          (changes['numeric_score'] as num?)?.toDouble() ??
-          old.numericScore,
+          (changes['numeric_score'] as num?)?.toDouble() ?? old.numericScore,
       notes: changes['notes'] as String? ?? old.notes,
       createdAt: old.createdAt,
       updatedAt: DateTime.now(),
@@ -701,8 +690,7 @@ class FakeAssessmentRepository implements AssessmentRepository {
       if (scores.isEmpty) {
         continue;
       }
-      averages[peer.id] =
-          scores.reduce((a, b) => a + b) / scores.length;
+      averages[peer.id] = scores.reduce((a, b) => a + b) / scores.length;
     }
 
     final myAverage = averages[studentId];
@@ -777,13 +765,17 @@ class FakeAssessmentRepository implements AssessmentRepository {
               scored.length;
 
     final now = DateTime.now();
-    final thisMonth = visible
+    final thisMonthRows = visible
         .where(
           (assessment) =>
               assessment.assessmentDate.year == now.year &&
               assessment.assessmentDate.month == now.month,
         )
-        .length;
+        .toList();
+    final thisMonth = thisMonthRows.length;
+    final thisMonthScored = thisMonthRows
+        .where((assessment) => assessment.numericScore != null)
+        .toList();
 
     final branchStats = <BranchStat>[];
     for (final branch in backend.branches) {
@@ -822,6 +814,13 @@ class FakeAssessmentRepository implements AssessmentRepository {
       totalAssessments: visible.length,
       assessmentsThisMonth: thisMonth,
       averageScore: average,
+      averageScoreThisMonth: thisMonthScored.isEmpty
+          ? null
+          : thisMonthScored
+                    .map((assessment) => assessment.numericScore!)
+                    .reduce((a, b) => a + b) /
+                thisMonthScored.length,
+      numericScoreCount: scored.length,
       predicateCounts: predicateCounts,
       recentAssessments: visible.take(5).toList(),
       branchStats: branchStats,
@@ -839,9 +838,7 @@ class FakeAdminRepository implements AdminRepository {
 
   @override
   Future<void> createBranch(String name) async {
-    backend.branches.add(
-      BranchInfo(id: backend.nextId('b'), name: name),
-    );
+    backend.branches.add(BranchInfo(id: backend.nextId('b'), name: name));
   }
 
   @override
@@ -861,8 +858,7 @@ class FakeAdminRepository implements AdminRepository {
   }
 
   @override
-  Future<List<AdminStudent>> fetchStudents() async =>
-      List.of(backend.students);
+  Future<List<AdminStudent>> fetchStudents() async => List.of(backend.students);
 
   @override
   Future<void> createStudent({
@@ -965,8 +961,7 @@ class FakeAdminRepository implements AdminRepository {
   }
 
   @override
-  Future<List<AcademicPeriod>> fetchPeriods() async =>
-      List.of(backend.periods);
+  Future<List<AcademicPeriod>> fetchPeriods() async => List.of(backend.periods);
 
   @override
   Future<void> createPeriod({

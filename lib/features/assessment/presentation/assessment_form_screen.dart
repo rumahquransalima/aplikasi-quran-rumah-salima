@@ -358,7 +358,14 @@ class _AssessmentFormScreenState extends State<AssessmentFormScreen> {
           for (final predicate in Predicate.values)
             DropdownMenuItem(value: predicate, child: Text(predicate.label)),
         ],
-        onChanged: (value) => setState(() => _predicate = value),
+        onChanged: (value) => setState(() {
+          _predicate = value;
+          if (value != null && _scoreController.text.trim().isEmpty) {
+            _scoreController.text = AppFormatters.score(
+              _suggestedScoreFor(value),
+            );
+          }
+        }),
         validator: (value) {
           if (_usesEvaluationParagraph || !widget.category.isPlaceholder) {
             return value == null ? 'Predikat wajib dipilih.' : null;
@@ -378,13 +385,14 @@ class _AssessmentFormScreenState extends State<AssessmentFormScreen> {
           FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
         ],
         decoration: const InputDecoration(
-          labelText: 'Nilai numerik (opsional, 0–100)',
+          labelText: 'Nilai numerik (0–100)',
+          helperText: 'Terisi otomatis dari predikat, bisa diubah.',
           prefixIcon: Icon(Icons.numbers_rounded),
         ),
         validator: (value) {
           final text = value?.trim() ?? '';
           if (text.isEmpty) {
-            return null;
+            return 'Nilai numerik wajib diisi (0–100).';
           }
           final parsed = double.tryParse(text.replaceAll(',', '.'));
           if (parsed == null) {
@@ -455,6 +463,15 @@ class _AssessmentFormScreenState extends State<AssessmentFormScreen> {
     category: widget.category,
     predicate: _predicate,
   );
+
+  double _suggestedScoreFor(Predicate predicate) {
+    final rubric = AssessmentRubric.findFor(
+      _rubrics,
+      category: widget.category,
+      predicate: predicate,
+    );
+    return rubric?.suggestedScore ?? predicate.defaultScore;
+  }
 
   int get _juzStartIndex => JuzOptions.values.indexOf(_juzStart ?? '');
 

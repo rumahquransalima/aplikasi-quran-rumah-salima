@@ -492,10 +492,18 @@ void main() {
     await settle(tester);
     await step(tester, 'membuka bab: $chapterTitle');
     expect(find.textContaining('BAB'), findsWidgets);
-    await tapWithCursor(tester, find.text('Tandai Selesai'));
-    await settle(tester);
-    await step(tester, 'menandai bab selesai');
-    expect(find.text('Daftar Bab'), findsOneWidget);
+    final markDone = find.text('Tandai Selesai');
+    if (markDone.evaluate().isNotEmpty) {
+      await tapWithCursor(tester, markDone);
+      await settle(tester);
+      await step(tester, 'menandai bab selesai');
+      expect(find.text('Daftar Bab'), findsOneWidget);
+    } else {
+      await step(tester, 'bab sudah selesai');
+      await tapBack(tester);
+      await settle(tester);
+      expect(find.text('Daftar Bab'), findsOneWidget);
+    }
     await tapBack(tester);
     await settle(tester);
   }

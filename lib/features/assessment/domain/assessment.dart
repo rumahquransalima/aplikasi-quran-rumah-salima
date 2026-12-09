@@ -31,15 +31,18 @@ enum AssessmentCategory {
 
 /// Predikat sesuai enum `public.predicate_type`.
 enum Predicate {
-  mumtaz('Mumtaz', 'Mumtaz'),
-  jayyidJiddan('Jayyid Jiddan', 'Jayyid Jiddan'),
-  jayyid('Jayyid', 'Jayyid'),
-  mengulang('Mengulang', 'Mengulang');
+  mumtaz('Mumtaz', 'Mumtaz', 95),
+  jayyidJiddan('Jayyid Jiddan', 'Jayyid Jiddan', 85),
+  jayyid('Jayyid', 'Jayyid', 75),
+  mengulang('Mengulang', 'Mengulang', 35);
 
-  const Predicate(this.value, this.label);
+  const Predicate(this.value, this.label, this.defaultScore);
 
   final String value;
   final String label;
+
+  /// Nilai tengah bawaan saat rubrik belum punya rentang nilai.
+  final double defaultScore;
 
   static Predicate? tryParse(String? value) {
     if (value == null) {

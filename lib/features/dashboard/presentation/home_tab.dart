@@ -117,7 +117,8 @@ class _HomeTabState extends State<HomeTab> {
   Future<void> _openReport() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => ReportScreen(user: widget.user, repository: _repository),
+        builder: (_) =>
+            ReportScreen(user: widget.user, repository: _repository),
       ),
     );
   }
@@ -136,9 +137,7 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _openAdminHub() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => AdminHubScreen(user: widget.user),
-      ),
+      MaterialPageRoute(builder: (_) => AdminHubScreen(user: widget.user)),
     );
 
     if (mounted) {
@@ -224,7 +223,8 @@ class _HomeTabState extends State<HomeTab> {
       return _PrimaryActionCard(
         eyebrow: 'RAPOR PRIBADI',
         title: 'Rapor & perkembangan Anda',
-        subtitle: 'Lihat tren penilaian terbaru dan unduh rapor PDF kapan saja.',
+        subtitle:
+            'Lihat tren penilaian terbaru dan unduh rapor PDF kapan saja.',
         icon: Icons.auto_stories_rounded,
         primaryLabel: 'Lihat Perkembangan',
         primaryIcon: Icons.insights_rounded,
@@ -486,9 +486,7 @@ class _MonthlyProgressCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              isLoading
-                                  ? '—'
-                                  : '${stats.assessmentsThisMonth}',
+                              isLoading ? '—' : '${stats.assessmentsThisMonth}',
                               style: theme.textTheme.displaySmall?.copyWith(
                                 color: AppColors.cream,
                                 fontSize: 40,
@@ -547,7 +545,7 @@ class _MonthlyProgressCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   _ScoreRing(
-                    score: stats.averageScore,
+                    score: stats.averageScoreThisMonth,
                     isLoading: isLoading,
                   ),
                 ],
@@ -1020,9 +1018,7 @@ class _WarningCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colorScheme.error.withValues(alpha: 0.18),
-        ),
+        border: Border.all(color: colorScheme.error.withValues(alpha: 0.18)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -52,9 +52,7 @@ class DashboardSummary extends StatelessWidget {
         decoration: BoxDecoration(
           color: colorScheme.errorContainer,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: colorScheme.error.withValues(alpha: 0.16),
-          ),
+          border: Border.all(color: colorScheme.error.withValues(alpha: 0.16)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,10 +91,7 @@ class DashboardSummary extends StatelessWidget {
     }
 
     if (stats.totalAssessments == 0) {
-      return _EmptyStatistics(
-        user: user,
-        totalStudents: stats.totalStudents,
-      );
+      return _EmptyStatistics(user: user, totalStudents: stats.totalStudents);
     }
 
     final predicateCounts = stats.predicateCounts;
@@ -130,9 +125,9 @@ class DashboardSummary extends StatelessWidget {
         icon: Icons.speed_rounded,
         label: 'Rata-rata Nilai',
         value: AppFormatters.score(stats.averageScore),
-        caption: stats.scoredAssessments == 0
+        caption: stats.numericScoreCount == 0
             ? 'Belum ada nilai numerik'
-            : 'Dari ${stats.scoredAssessments} penilaian',
+            : 'Dari ${stats.numericScoreCount} penilaian bernilai',
       ),
       if (user.isMahasantri)
         _StatCardData(

@@ -40,6 +40,22 @@ class AssessmentRubric extends Equatable {
     return 'Maksimal ${AppFormatters.score(maxScore)}';
   }
 
+  /// Nilai yang disarankan dari rentang rubrik (titik tengah).
+  ///
+  /// Dipakai untuk mengisi otomatis nilai numerik saat predikat dipilih,
+  /// sehingga penilaian tetap masuk ke rata-rata tanpa mengetik manual.
+  double get suggestedScore {
+    final min = minScore;
+    final max = maxScore;
+    final value = switch ((min, max)) {
+      (final double min, final double max) => (min + max) / 2,
+      (final double min, null) => min,
+      (null, final double max) => max,
+      _ => predicate.defaultScore,
+    };
+    return double.parse(value.toStringAsFixed(1));
+  }
+
   /// Mencari rubrik aktif untuk kategori & predikat tertentu.
   static AssessmentRubric? findFor(
     Iterable<AssessmentRubric> rubrics, {
@@ -71,9 +87,7 @@ class AssessmentRubric extends Equatable {
           : '',
       minScore: (json['min_score'] as num?)?.toDouble(),
       maxScore: (json['max_score'] as num?)?.toDouble(),
-      isActive: json['is_active'] is bool
-          ? json['is_active'] as bool
-          : true,
+      isActive: json['is_active'] is bool ? json['is_active'] as bool : true,
     );
   }
 

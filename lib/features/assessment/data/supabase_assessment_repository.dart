@@ -54,10 +54,16 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
         builder = builder.eq('category', query.category!.value);
       }
       if (query.from != null) {
-        builder = builder.gte('assessment_date', AppFormatters.isoDate(query.from!));
+        builder = builder.gte(
+          'assessment_date',
+          AppFormatters.isoDate(query.from!),
+        );
       }
       if (query.to != null) {
-        builder = builder.lte('assessment_date', AppFormatters.isoDate(query.to!));
+        builder = builder.lte(
+          'assessment_date',
+          AppFormatters.isoDate(query.to!),
+        );
       }
 
       return await _fetchAssessmentRows(builder, query);
@@ -290,14 +296,18 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
         totalAssessments = await _client.from('assessments').count();
       }
 
-      final monthStart = DateTime.now();
+      final now = DateTime.now();
+      final monthStartDate = AppFormatters.isoDate(
+        DateTime(now.year, now.month),
+      );
+      final nextMonthStartDate = AppFormatters.isoDate(
+        DateTime(now.year, now.month + 1),
+      );
       final monthCount = await _client
           .from('assessments')
           .count()
-          .gte(
-            'assessment_date',
-            AppFormatters.isoDate(DateTime(monthStart.year, monthStart.month)),
-          );
+          .gte('assessment_date', monthStartDate)
+          .lt('assessment_date', nextMonthStartDate);
 
       // Baca seluruh baris bernilai secara bertahap. `limit` tunggal akan
       // terpotong pada batas maksimum baris Supabase sehingga rata-rata dan
@@ -309,8 +319,8 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
       while (true) {
         final page = await _client
             .from('assessments')
-            .select('predicate, numeric_score, branch_id')
-            .not('predicate', 'is', null)
+            .select('predicate, numeric_score, branch_id, assessment_date')
+            .or('predicate.not.is.null,numeric_score.not.is.null')
             .order('id')
             .range(scoredOffset, scoredOffset + scoredPageSize - 1);
 
@@ -323,6 +333,8 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
 
       var scoreTotal = 0.0;
       var scoreCount = 0;
+      var monthScoreTotal = 0.0;
+      var monthScoreCount = 0;
       final predicateCounts = <Predicate, int>{};
       final branchScoreTotals = <String, double>{};
       final branchScoreCounts = <String, int>{};
@@ -337,6 +349,14 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
         if (score != null) {
           scoreTotal += score;
           scoreCount += 1;
+
+          final assessmentDate = row['assessment_date'];
+          if (assessmentDate is String &&
+              assessmentDate.compareTo(monthStartDate) >= 0 &&
+              assessmentDate.compareTo(nextMonthStartDate) < 0) {
+            monthScoreTotal += score;
+            monthScoreCount += 1;
+          }
 
           final branchId = row['branch_id'] as String?;
           if (branchId != null) {
@@ -370,6 +390,10 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
         totalAssessments: totalAssessments,
         assessmentsThisMonth: monthCount,
         averageScore: scoreCount == 0 ? null : scoreTotal / scoreCount,
+        averageScoreThisMonth: monthScoreCount == 0
+            ? null
+            : monthScoreTotal / monthScoreCount,
+        numericScoreCount: scoreCount,
         predicateCounts: predicateCounts,
         recentAssessments: recent,
         branchStats: enrichedBranches,
@@ -442,8 +466,9 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
             'cabang yang valid.',
       'P0002' => 'Data tidak ditemukan atau bukan menjadi hak akses Anda.',
       'PGRST116' => 'Data tidak ditemukan.',
-      _ => 'Terjadi kesalahan saat mengakses data penilaian. Silakan coba '
-          'lagi.',
+      _ =>
+        'Terjadi kesalahan saat mengakses data penilaian. Silakan coba '
+            'lagi.',
     };
   }
 }

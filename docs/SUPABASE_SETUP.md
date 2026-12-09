@@ -102,6 +102,8 @@ Migration berada di `supabase/migrations/` dan **wajib dijalankan berurutan**:
 2. `20261102101000_rls_policies.sql`
 3. `20261115100000_assessment_rubrics.sql` (rubrik penilaian + RLS)
 4. `20261207120000_progress_position_rpc.sql` (RPC posisi pribadi mahasantri)
+5. `20261209120000_backfill_numeric_scores.sql` (isi nilai numerik lama dari
+   predikat/rubrik agar masuk rata-rata dan peringkat)
 
 ### Opsi A — Supabase SQL Editor (paling mudah)
 
@@ -110,7 +112,8 @@ Migration berada di `supabase/migrations/` dan **wajib dijalankan berurutan**:
 3. Copy-paste isi migration 002, klik **Run**.
 4. Copy-paste isi migration 003, klik **Run**.
 5. Copy-paste isi migration 004, klik **Run**.
-6. Pastikan tidak ada error.
+6. Copy-paste isi migration 005, klik **Run**.
+7. Pastikan tidak ada error.
 
 ### Opsi B — Supabase CLI
 

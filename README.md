@@ -231,6 +231,8 @@ Migration SQL tersedia di:
 supabase/migrations/20261102100000_initial_schema.sql
 supabase/migrations/20261102101000_rls_policies.sql
 supabase/migrations/20261115100000_assessment_rubrics.sql
+supabase/migrations/20261207120000_progress_position_rpc.sql
+supabase/migrations/20261209120000_backfill_numeric_scores.sql
 ```
 
 Panduan dari nol sampai aplikasi berjalan (membuat project, mengisi

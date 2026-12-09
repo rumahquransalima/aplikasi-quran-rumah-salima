@@ -80,11 +80,21 @@ void main() {
     );
   });
 
-  test('scoreRangeLabel menangani rentang sebagian dan kosong', () {
+  test('suggestedScore memakai titik tengah rubrik atau nilai bawaan', () {
+    expect(_rubric(minScore: 80, maxScore: 89.99).suggestedScore, 85);
+    expect(_rubric(minScore: 90, maxScore: null).suggestedScore, 90);
     expect(
-      _rubric(minScore: 90, maxScore: null).scoreRangeLabel,
-      'Minimal 90',
+      _rubric(
+        predicate: Predicate.jayyid,
+        minScore: null,
+        maxScore: null,
+      ).suggestedScore,
+      75,
     );
+  });
+
+  test('scoreRangeLabel menangani rentang sebagian dan kosong', () {
+    expect(_rubric(minScore: 90, maxScore: null).scoreRangeLabel, 'Minimal 90');
     expect(
       _rubric(minScore: null, maxScore: 100).scoreRangeLabel,
       'Maksimal 100',
