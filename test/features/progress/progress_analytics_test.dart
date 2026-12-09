@@ -162,6 +162,29 @@ void main() {
     expect(ranking.first.assessmentCount, 2);
   });
 
+  test('categoryAverages menghitung rata-rata per kategori tanpa nilai nol', () {
+    final averages = ProgressAnalytics.categoryAverages([
+      _assessment(id: '1', date: DateTime(2026, 11), score: 80),
+      _assessment(id: '2', date: DateTime(2026, 11), score: 90),
+      _assessment(
+        id: '3',
+        date: DateTime(2026, 11),
+        score: 70,
+        category: AssessmentCategory.tahsin,
+      ),
+      _assessment(
+        id: '4',
+        date: DateTime(2026, 11),
+        predicate: Predicate.jayyid,
+        category: AssessmentCategory.murojaah,
+      ),
+    ]);
+
+    expect(averages[AssessmentCategory.ziyadah], 85);
+    expect(averages[AssessmentCategory.tahsin], 70);
+    expect(averages.containsKey(AssessmentCategory.murojaah), isFalse);
+  });
+
   test('comparePeriods menghitung selisih jumlah dan rata-rata', () {
     final comparison = ProgressAnalytics.comparePeriods(
       current: [

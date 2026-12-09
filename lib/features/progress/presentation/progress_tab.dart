@@ -358,6 +358,7 @@ class _ProgressTabState extends State<ProgressTab> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final filtered = _filtered;
+    final defaultPeriodId = AcademicPeriod.defaultOf(_periods)?.id;
 
     return SafeArea(
       child: RefreshIndicator(
@@ -415,6 +416,9 @@ class _ProgressTabState extends State<ProgressTab> {
               onCategoryTap: _pickCategory,
               hasActiveFilters: _hasActiveFilters,
               onReset: _hasActiveFilters ? _resetFilters : null,
+              periodIsActive: _selectedPeriodId != defaultPeriodId,
+              branchIsActive: _selectedBranchId != null,
+              categoryIsActive: _selectedCategory != null,
             ),
             if (_dataTruncated) ...[
               const SizedBox(height: 10),
@@ -1014,6 +1018,7 @@ class _CategoryBreakdownCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final counts = ProgressAnalytics.categoryCounts(assessments);
+    final averages = ProgressAnalytics.categoryAverages(assessments);
     final total = assessments.length;
 
     return Card(
@@ -1023,9 +1028,16 @@ class _CategoryBreakdownCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Komposisi Kategori',
+              'Rincian Kategori',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Jumlah penilaian dan rata-rata nilai per kategori.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 12),
@@ -1037,24 +1049,51 @@ class _CategoryBreakdownCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: Text(
-                              category.label,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  category.label,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  '${counts[category]} penilaian',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          Text(
-                            '${counts[category]}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                AppFormatters.score(averages[category]),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.emeraldDeep,
+                                ),
+                              ),
+                              Text(
+                                'rata-rata',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(999),
                         child: LinearProgressIndicator(

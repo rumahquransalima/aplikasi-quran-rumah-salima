@@ -12,9 +12,10 @@ class ProgressFilterOption<T> {
 
 /// Baris ringkas berisi chip filter aktif.
 ///
-/// Chip dibungkus dengan [Wrap] sehingga label panjang tidak terpotong dan
-/// tetap dapat dijangkau pada layar sempit tanpa mendorong grafik jauh ke
-/// bawah lipatan.
+/// Chip disusun satu baris yang dapat digeser ke samping, sehingga filter
+/// tidak turun menjadi beberapa baris dan mendorong grafik ke bawah lipatan.
+/// Label yang terlalu panjang dipotong dengan elipsis dan tetap dapat dibaca
+/// lewat tooltip.
 class ProgressFilterBar extends StatelessWidget {
   const ProgressFilterBar({
     super.key,
@@ -26,6 +27,9 @@ class ProgressFilterBar extends StatelessWidget {
     this.onBranchTap,
     this.hasActiveFilters = false,
     this.onReset,
+    this.periodIsActive = false,
+    this.branchIsActive = false,
+    this.categoryIsActive = false,
   });
 
   final String periodLabel;
@@ -37,47 +41,93 @@ class ProgressFilterBar extends StatelessWidget {
   final bool hasActiveFilters;
   final VoidCallback? onReset;
 
+  /// Menandai filter yang berbeda dari pilihan bawaan.
+  final bool periodIsActive;
+  final bool branchIsActive;
+  final bool categoryIsActive;
+
   @override
   Widget build(BuildContext context) {
-    final labelStyle = Theme.of(
-      context,
-    ).textTheme.labelLarge?.copyWith(color: AppColors.ink);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
         children: [
-          ActionChip(
-            avatar: const Icon(Icons.event_note_outlined, size: 18),
-            label: Text('Periode: $periodLabel'),
-            labelStyle: labelStyle,
-            backgroundColor: AppColors.paper,
-            side: const BorderSide(color: AppColors.outline),
+          _ProgressFilterChip(
+            icon: Icons.event_note_outlined,
+            label: 'Periode: $periodLabel',
+            isActive: periodIsActive,
             onPressed: onPeriodTap,
           ),
-          if (branchLabel != null)
-            ActionChip(
-              avatar: const Icon(Icons.account_tree_outlined, size: 18),
-              label: Text('Cabang: $branchLabel'),
-              labelStyle: labelStyle,
-              backgroundColor: AppColors.paper,
-              side: const BorderSide(color: AppColors.outline),
+          if (branchLabel != null) ...[
+            const SizedBox(width: 8),
+            _ProgressFilterChip(
+              icon: Icons.account_tree_outlined,
+              label: 'Cabang: $branchLabel',
+              isActive: branchIsActive,
               onPressed: onBranchTap,
             ),
-          ActionChip(
-            avatar: const Icon(Icons.category_outlined, size: 18),
-            label: Text('Kategori: $categoryLabel'),
-            labelStyle: labelStyle,
-            backgroundColor: AppColors.paper,
-            side: const BorderSide(color: AppColors.outline),
+          ],
+          const SizedBox(width: 8),
+          _ProgressFilterChip(
+            icon: Icons.category_outlined,
+            label: 'Kategori: $categoryLabel',
+            isActive: categoryIsActive,
             onPressed: onCategoryTap,
           ),
-          if (hasActiveFilters && onReset != null)
-            TextButton(onPressed: onReset, child: const Text('Reset')),
+          if (hasActiveFilters && onReset != null) ...[
+            const SizedBox(width: 4),
+            TextButton.icon(
+              onPressed: onReset,
+              icon: const Icon(Icons.restart_alt_rounded, size: 18),
+              label: const Text('Reset'),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _ProgressFilterChip extends StatelessWidget {
+  const _ProgressFilterChip({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.isActive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final labelStyle = theme.textTheme.labelLarge?.copyWith(
+      color: AppColors.ink,
+      fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+    );
+    final maxWidth = MediaQuery.sizeOf(context).width * 0.8;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Tooltip(
+        message: label,
+        child: ActionChip(
+          avatar: Icon(
+            icon,
+            size: 18,
+            color: isActive ? AppColors.emeraldDeep : AppColors.inkMuted,
+          ),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          labelStyle: labelStyle,
+          backgroundColor: isActive ? AppColors.emeraldMist : AppColors.paper,
+          side: BorderSide(
+            color: isActive ? AppColors.emeraldSoft : AppColors.outline,
+          ),
+          onPressed: onPressed,
+        ),
       ),
     );
   }

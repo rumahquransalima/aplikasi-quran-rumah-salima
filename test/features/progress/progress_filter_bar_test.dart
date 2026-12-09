@@ -34,6 +34,11 @@ void main() {
     await tester.tap(find.textContaining('Semester Ganjil'));
     expect(periodTapped, isTrue);
 
+    await tester.scrollUntilVisible(
+      find.textContaining('Semua kategori'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.textContaining('Semua kategori'));
     expect(categoryTapped, isTrue);
   });

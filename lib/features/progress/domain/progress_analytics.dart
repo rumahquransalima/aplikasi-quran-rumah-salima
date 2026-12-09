@@ -231,6 +231,25 @@ abstract final class ProgressAnalytics {
     return counts;
   }
 
+  /// Rata-rata nilai numerik per kategori, mengabaikan baris tanpa nilai.
+  static Map<AssessmentCategory, double> categoryAverages(
+    Iterable<Assessment> assessments,
+  ) {
+    final grouped = <AssessmentCategory, List<double>>{};
+    for (final assessment in assessments) {
+      final score = assessment.numericScore;
+      if (score == null) {
+        continue;
+      }
+      grouped.putIfAbsent(assessment.category, () => []).add(score);
+    }
+
+    return {
+      for (final entry in grouped.entries)
+        entry.key: entry.value.reduce((a, b) => a + b) / entry.value.length,
+    };
+  }
+
   static double? averageScore(Iterable<Assessment> assessments) {
     final scores = assessments
         .map((assessment) => assessment.numericScore)
