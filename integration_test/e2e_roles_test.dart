@@ -52,6 +52,120 @@ void main() {
     await pause(tester, extra);
   }
 
+  // Kursor buatan agar setiap gerakan dan klik terlihat oleh penonton.
+  OverlayEntry? cursorEntry;
+  var cursorPosition = const Offset(240, 320);
+  var cursorRipple = 0.0;
+
+  Future<void> ensureCursor(WidgetTester tester) async {
+    if (cursorEntry != null && cursorEntry!.mounted) {
+      return;
+    }
+    final overlay = tester.state<OverlayState>(find.byType(Overlay).first);
+    final entry = OverlayEntry(
+      builder: (context) => Positioned.fill(
+        child: IgnorePointer(
+          child: Stack(
+            children: [
+              if (cursorRipple > 0)
+                Positioned(
+                  left: cursorPosition.dx - cursorRipple / 2,
+                  top: cursorPosition.dy - cursorRipple / 2,
+                  child: Container(
+                    width: cursorRipple,
+                    height: cursorRipple,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.emerald.withValues(alpha: 0.16),
+                      border: Border.all(
+                        color: AppColors.emerald.withValues(alpha: 0.55),
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: cursorPosition.dx - 1,
+                top: cursorPosition.dy - 1,
+                child: const CustomPaint(
+                  size: Size(26, 30),
+                  painter: _CursorPainter(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    overlay.insert(entry);
+    cursorEntry = entry;
+    await tester.pump();
+  }
+
+  Future<void> moveCursor(WidgetTester tester, Offset target) async {
+    await ensureCursor(tester);
+    final start = cursorPosition;
+    const frames = 18;
+    for (var frame = 1; frame <= frames; frame++) {
+      final progress = Curves.easeInOutCubic.transform(frame / frames);
+      cursorPosition = Offset.lerp(start, target, progress)!;
+      cursorEntry!.markNeedsBuild();
+      await Future<void>.delayed(const Duration(milliseconds: 22));
+      await tester.pump();
+    }
+  }
+
+  Future<void> pulseCursor(WidgetTester tester) async {
+    for (final size in const [10.0, 16.0, 22.0, 28.0]) {
+      cursorRipple = size;
+      cursorEntry!.markNeedsBuild();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await tester.pump();
+    }
+  }
+
+  Future<void> fadeCursorRipple(WidgetTester tester) async {
+    for (final size in const [22.0, 14.0, 0.0]) {
+      cursorRipple = size;
+      cursorEntry!.markNeedsBuild();
+      await Future<void>.delayed(const Duration(milliseconds: 55));
+      await tester.pump();
+    }
+  }
+
+  Future<void> tapWithCursor(WidgetTester tester, Finder finder) async {
+    final target = tester.getCenter(finder);
+    await moveCursor(tester, target);
+    await pulseCursor(tester);
+    await tester.tap(finder);
+    await fadeCursorRipple(tester);
+  }
+
+  Future<void> tapPointWithCursor(WidgetTester tester, Offset point) async {
+    await moveCursor(tester, point);
+    await pulseCursor(tester);
+    await tester.tapAt(point);
+    await fadeCursorRipple(tester);
+  }
+
+  Future<void> tapBack(WidgetTester tester) async {
+    final viaType = find.byType(BackButton);
+    final viaTooltip = find.byTooltip('Back');
+    final target = viaType.evaluate().isNotEmpty
+        ? viaType.first
+        : viaTooltip.evaluate().isNotEmpty
+        ? viaTooltip.first
+        : null;
+    if (target != null) {
+      await tapWithCursor(tester, target);
+      return;
+    }
+    await moveCursor(tester, const Offset(28, 48));
+    await pulseCursor(tester);
+    await tester.pageBack();
+    await fadeCursorRipple(tester);
+  }
+
   Future<OverlayEntry> showCaption(WidgetTester tester, String label) async {
     final overlay = tester.state<OverlayState>(find.byType(Overlay).first);
     final entry = OverlayEntry(
@@ -100,7 +214,11 @@ void main() {
         ),
       ),
     );
-    overlay.insert(entry);
+    if (cursorEntry != null && cursorEntry!.mounted) {
+      overlay.insert(entry, below: cursorEntry);
+    } else {
+      overlay.insert(entry);
+    }
     await tester.pump();
     return entry;
   }
@@ -124,6 +242,9 @@ void main() {
   }
 
   Future<void> startApp(WidgetTester tester) async {
+    cursorEntry = null;
+    cursorPosition = const Offset(240, 320);
+    cursorRipple = 0;
     await tester.pumpWidget(
       RumahQuranSalimaApp(
         authRepository: FakeAuthRepository(backend),
@@ -131,6 +252,7 @@ void main() {
       ),
     );
     await settle(tester);
+    await ensureCursor(tester);
   }
 
   Future<void> login(
@@ -138,11 +260,11 @@ void main() {
     required String email,
     required String password,
   }) async {
-    await tester.tap(find.text('Masuk'));
+    await tapWithCursor(tester, find.text('Masuk'));
     await settle(tester);
     await typeInto(tester, find.byType(TextFormField).at(0), email);
     await typeInto(tester, find.byType(TextFormField).at(1), password);
-    await tester.tap(find.text('Masuk'));
+    await tapWithCursor(tester, find.text('Masuk'));
     await settle(tester);
     await step(tester, 'login $email');
   }
@@ -163,7 +285,7 @@ void main() {
   }
 
   Future<void> tapNav(WidgetTester tester, String label) async {
-    await tester.tap(find.text(label).last);
+    await tapWithCursor(tester, find.text(label).last);
     await settle(tester);
   }
 
@@ -171,9 +293,9 @@ void main() {
     await tapNav(tester, 'Profil');
     await step(tester, 'membuka Profil');
     await reveal(tester, find.text('Keluar dari Akun'));
-    await tester.tap(find.text('Keluar dari Akun'));
+    await tapWithCursor(tester, find.text('Keluar dari Akun'));
     await settle(tester);
-    await tester.tap(find.text('Keluar').last);
+    await tapWithCursor(tester, find.text('Keluar').last);
     await settle(tester);
     await step(tester, 'logout');
     expect(find.text('Masuk'), findsWidgets);
@@ -189,54 +311,69 @@ void main() {
     expect(find.text('Admin Salima'), findsWidgets);
 
     await reveal(tester, find.text('Mulai Input'));
-    await tester.tap(find.text('Mulai Input'));
+    await tapWithCursor(tester, find.text('Mulai Input'));
     await settle(tester);
     await step(tester, 'memilih kategori penilaian');
-    await tester.tap(find.text('Ziyadah').last);
+    await tapWithCursor(tester, find.text('Ziyadah').last);
     await settle(tester);
     await step(tester, 'form penilaian Ziyadah');
 
     expect(find.text('Penilaian Ziyadah'), findsOneWidget);
 
     await reveal(tester, find.byType(DropdownButtonFormField<String>).at(0));
-    await tester.tap(find.byType(DropdownButtonFormField<String>).at(0));
+    await tapWithCursor(
+      tester,
+      find.byType(DropdownButtonFormField<String>).at(0),
+    );
     await settle(tester);
-    await tester.tap(find.textContaining('Aisyah Nur Fadhilah').last);
+    await tapWithCursor(
+      tester,
+      find.textContaining('Aisyah Nur Fadhilah').last,
+    );
     await settle(tester);
 
     await reveal(tester, find.byType(DropdownButtonFormField<String>).at(1));
-    await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+    await tapWithCursor(
+      tester,
+      find.byType(DropdownButtonFormField<String>).at(1),
+    );
     await settle(tester);
-    await tester.tap(find.text('1a').last);
+    await tapWithCursor(tester, find.text('1a').last);
     await settle(tester);
 
     await reveal(tester, find.byType(DropdownButtonFormField<String>).at(2));
-    await tester.tap(find.byType(DropdownButtonFormField<String>).at(2));
+    await tapWithCursor(
+      tester,
+      find.byType(DropdownButtonFormField<String>).at(2),
+    );
     await settle(tester);
-    await tester.tap(find.text('1b').last);
+    await tapWithCursor(tester, find.text('1b').last);
     await settle(tester);
 
     await reveal(tester, find.byType(DropdownButtonFormField<Predicate>));
-    await tester.tap(find.byType(DropdownButtonFormField<Predicate>));
+    await tapWithCursor(
+      tester,
+      find.byType(DropdownButtonFormField<Predicate>),
+    );
     await settle(tester);
-    await tester.tap(find.text('Mumtaz').last);
+    await tapWithCursor(tester, find.text('Mumtaz').last);
     await settle(tester);
 
     await reveal(tester, find.text('Simpan Penilaian'));
-    await tester.tap(find.text('Simpan Penilaian'));
+    await tapWithCursor(tester, find.text('Simpan Penilaian'));
     await settle(tester);
     await step(tester, 'menyimpan penilaian baru');
     expect(find.textContaining('berhasil disimpan'), findsWidgets);
 
     await tapNav(tester, 'Riwayat');
     await step(tester, 'admin membuka Riwayat');
-    await tester.tap(find.byType(AssessmentListTile).first);
+    await tapWithCursor(tester, find.byType(AssessmentListTile).first);
     await settle(tester);
     await step(tester, 'admin membuka detail penilaian');
     expect(find.text('Koreksi'), findsWidgets);
     expect(find.text('Hapus'), findsWidgets);
 
-    await tester.tap(find.text('Koreksi').first);
+    await tapWithCursor(tester, find.text('Koreksi').first);
     await settle(tester);
     expect(find.text('Koreksi Penilaian'), findsOneWidget);
     await typeInto(
@@ -249,21 +386,21 @@ void main() {
       find.widgetWithText(TextFormField, 'Alasan koreksi (wajib)'),
       'Koreksi dari E2E admin.',
     );
-    await tester.tap(find.text('Simpan Koreksi'));
+    await tapWithCursor(tester, find.text('Simpan Koreksi'));
     await settle(tester);
     await step(tester, 'admin mengoreksi penilaian');
 
-    await tester.tap(find.byType(AssessmentListTile).first);
+    await tapWithCursor(tester, find.byType(AssessmentListTile).first);
     await settle(tester);
     await reveal(tester, find.text('Hapus').first);
-    await tester.tap(find.text('Hapus').first);
+    await tapWithCursor(tester, find.text('Hapus').first);
     await settle(tester);
     await typeInto(
       tester,
       find.byType(TextField).last,
       'Hapus dari E2E admin.',
     );
-    await tester.tap(find.text('Hapus').last);
+    await tapWithCursor(tester, find.text('Hapus').last);
     await settle(tester);
     await step(tester, 'admin menghapus penilaian');
 
@@ -278,17 +415,17 @@ void main() {
 
     await tapNav(tester, 'Beranda');
     await reveal(tester, find.text('Buat Rapor'));
-    await tester.tap(find.text('Buat Rapor'));
+    await tapWithCursor(tester, find.text('Buat Rapor'));
     await settle(tester);
     await step(tester, 'admin membuka Rapor');
     expect(find.text('Unduh Rapor Individu'), findsOneWidget);
     expect(find.text('Unduh Laporan Gabungan'), findsOneWidget);
-    await tester.pageBack();
+    await tapBack(tester);
     await settle(tester);
 
     await reveal(tester, find.text('Manajemen Data'));
     expect(find.text('Manajemen Data'), findsWidgets);
-    await tester.tap(find.text('Manajemen Data').first);
+    await tapWithCursor(tester, find.text('Manajemen Data').first);
     await settle(tester);
     await step(tester, 'membuka Manajemen Data');
 
@@ -304,16 +441,16 @@ void main() {
 
     for (final entry in menus.entries) {
       await reveal(tester, find.text(entry.key));
-      await tester.tap(find.text(entry.key));
+      await tapWithCursor(tester, find.text(entry.key));
       await settle(tester);
       await step(tester, 'admin membuka ${entry.key}');
       expect(find.textContaining(entry.value), findsWidgets);
 
-      await tester.pageBack();
+      await tapBack(tester);
       await settle(tester);
     }
 
-    await tester.pageBack();
+    await tapBack(tester);
     await settle(tester);
 
     await logout(tester);
@@ -336,12 +473,12 @@ void main() {
     await step(tester, 'musyrifah membuka Riwayat');
     expect(find.textContaining('Aisyah Nur Fadhilah'), findsWidgets);
 
-    await tester.tap(find.byType(AssessmentListTile).first);
+    await tapWithCursor(tester, find.byType(AssessmentListTile).first);
     await settle(tester);
     await step(tester, 'musyrifah membuka detail penilaian');
     expect(find.text('Koreksi'), findsWidgets);
     expect(find.text('Hapus'), findsNothing);
-    await tester.tapAt(const Offset(20, 80));
+    await tapPointWithCursor(tester, const Offset(20, 80));
     await settle(tester);
 
     await tapNav(tester, 'Perkembangan');
@@ -353,12 +490,12 @@ void main() {
 
     await tapNav(tester, 'Beranda');
     await reveal(tester, find.text('Buat Rapor'));
-    await tester.tap(find.text('Buat Rapor'));
+    await tapWithCursor(tester, find.text('Buat Rapor'));
     await settle(tester);
     await step(tester, 'membuka layar Rapor');
     expect(find.text('Unduh Rapor Individu'), findsOneWidget);
     expect(find.text('Unduh Laporan Gabungan'), findsOneWidget);
-    await tester.pageBack();
+    await tapBack(tester);
     await settle(tester);
 
     await logout(tester);
@@ -374,11 +511,11 @@ void main() {
     expect(find.text('Manajemen Data'), findsNothing);
 
     await reveal(tester, find.text('Rapor PDF'));
-    await tester.tap(find.text('Rapor PDF'));
+    await tapWithCursor(tester, find.text('Rapor PDF'));
     await settle(tester);
     await step(tester, 'mahasantri membuka Rapor PDF');
     expect(find.textContaining('Rapor'), findsWidgets);
-    await tester.pageBack();
+    await tapBack(tester);
     await settle(tester);
 
     await tapNav(tester, 'Riwayat');
@@ -396,18 +533,54 @@ void main() {
     await step(tester, 'mahasantri membuka Profil');
     expect(find.textContaining('santri@test.local'), findsWidgets);
 
-    await tester.tap(find.byTooltip('Ubah profil'));
+    await tapWithCursor(tester, find.byTooltip('Ubah profil'));
     await settle(tester);
     await typeInto(
       tester,
       find.widgetWithText(TextFormField, 'Nama lengkap'),
       'Aisyah Nur Fadhilah Putri',
     );
-    await tester.tap(find.text('Simpan').last);
+    await tapWithCursor(tester, find.text('Simpan').last);
     await settle(tester);
     await step(tester, 'mahasantri mengubah profil');
     expect(find.textContaining('berhasil diperbarui'), findsWidgets);
 
     await logout(tester);
   });
+}
+
+/// Panah kursor bergaya pointer dengan garis luar, agar jelas terlihat di
+/// atas konten aplikasi.
+class _CursorPainter extends CustomPainter {
+  const _CursorPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(1, 1)
+      ..lineTo(1, 23)
+      ..lineTo(6.5, 18)
+      ..lineTo(10.5, 27)
+      ..lineTo(14.5, 25)
+      ..lineTo(10.6, 16)
+      ..lineTo(18.5, 16)
+      ..close();
+
+    canvas.drawPath(
+      path.shift(const Offset(1.4, 1.8)),
+      Paint()..color = AppColors.ink.withValues(alpha: 0.22),
+    );
+    canvas.drawPath(path, Paint()..color = AppColors.paper);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CursorPainter oldDelegate) => false;
 }
