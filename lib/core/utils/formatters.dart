@@ -40,6 +40,22 @@ abstract final class AppFormatters {
   static String monthLabel(DateTime date) =>
       '${_shortMonths[date.month - 1]} ${date.year}';
 
+  /// Nama bulan pendek untuk sumbu grafik di layar sempit.
+  static String shortMonthLabel(DateTime date) => _shortMonths[date.month - 1];
+
+  /// Rentang bulan ringkas, mis. `Jun–Nov 2026` atau `Nov 2026–Apr 2027`.
+  static String monthSpanLabel(DateTime start, DateTime end) {
+    final startLabel = shortMonthLabel(start);
+    final endLabel = shortMonthLabel(end);
+    if (start.year != end.year) {
+      return '$startLabel ${start.year}–$endLabel ${end.year}';
+    }
+    if (start.month == end.month) {
+      return '$startLabel ${start.year}';
+    }
+    return '$startLabel–$endLabel ${end.year}';
+  }
+
   /// Format ISO (yyyy-MM-dd) yang dipakai kolom `date` Supabase.
   static String isoDate(DateTime date) {
     final month = date.month.toString().padLeft(2, '0');

@@ -88,10 +88,7 @@ class _ProgressTabState extends State<ProgressTab> {
       );
       final previousFuture = previousPeriod == null
           ? Future<AssessmentFetchResult>.value(
-              const AssessmentFetchResult(
-                assessments: [],
-                truncated: false,
-              ),
+              const AssessmentFetchResult(assessments: [], truncated: false),
             )
           : _repository
                 .fetchAllAssessmentsResult(
@@ -112,8 +109,8 @@ class _ProgressTabState extends State<ProgressTab> {
           : _repository.fetchStudents().catchError(
               (_) => const <StudentOption>[],
             );
-      final positionFuture = widget.user.isMahasantri &&
-              widget.user.hasStudentProfile
+      final positionFuture =
+          widget.user.isMahasantri && widget.user.hasStudentProfile
           ? _repository
                 .fetchMyProgressPosition(
                   from: period?.startDate,
@@ -225,8 +222,7 @@ class _ProgressTabState extends State<ProgressTab> {
     return widget.user.isAdmin ? 'Semua cabang' : 'Semua cabang tugas';
   }
 
-  String get _categoryLabel =>
-      _selectedCategory?.label ?? 'Semua kategori';
+  String get _categoryLabel => _selectedCategory?.label ?? 'Semua kategori';
 
   bool get _hasActiveFilters {
     final defaultPeriodId = AcademicPeriod.defaultOf(_periods)?.id;
@@ -264,10 +260,7 @@ class _ProgressTabState extends State<ProgressTab> {
           label: 'Semua periode',
         ),
         for (final period in _periods)
-          ProgressFilterOption<String?>(
-            value: period.id,
-            label: period.name,
-          ),
+          ProgressFilterOption<String?>(value: period.id, label: period.name),
       ],
     );
     if (!mounted || selected == _selectedPeriodId) {
@@ -285,15 +278,10 @@ class _ProgressTabState extends State<ProgressTab> {
       options: [
         ProgressFilterOption<String?>(
           value: null,
-          label: widget.user.isAdmin
-              ? 'Semua cabang'
-              : 'Semua cabang tugas',
+          label: widget.user.isAdmin ? 'Semua cabang' : 'Semua cabang tugas',
         ),
         for (final branch in widget.user.branches)
-          ProgressFilterOption<String?>(
-            value: branch.id,
-            label: branch.name,
-          ),
+          ProgressFilterOption<String?>(value: branch.id, label: branch.name),
       ],
     );
     if (!mounted || selected == _selectedBranchId) {
@@ -441,8 +429,7 @@ class _ProgressTabState extends State<ProgressTab> {
                 isError: true,
                 onRetry: _load,
               )
-            else if (widget.user.isMahasantri &&
-                !widget.user.hasStudentProfile)
+            else if (widget.user.isMahasantri && !widget.user.hasStudentProfile)
               _emptyState()
             else if (filtered.isEmpty)
               _emptyState()
@@ -524,7 +511,8 @@ class _ProgressTabState extends State<ProgressTab> {
       if (!student.isActive) {
         continue;
       }
-      rosterCounts[student.branchId] = (rosterCounts[student.branchId] ?? 0) + 1;
+      rosterCounts[student.branchId] =
+          (rosterCounts[student.branchId] ?? 0) + 1;
     }
     final branchSummaries = ProgressAnalytics.branchSummaries(
       filtered,
@@ -700,23 +688,32 @@ class _TrendCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final trend = ProgressAnalytics.monthlyTrend(assessments, now: anchor);
     final hasScores = trend.any((point) => point.averageScore != null);
+    final hasScoreGaps =
+        hasScores && trend.any((point) => point.averageScore == null);
+    final spanLabel = trend.isEmpty
+        ? ''
+        : AppFormatters.monthSpanLabel(trend.first.month, trend.last.month);
 
+    // Bulan tanpa nilai dibiarkan kosong, bukan dipaksa menjadi 0, agar garis
+    // tidak turun drastis dan menyesatkan.
     final spots = <FlSpot>[
       for (var index = 0; index < trend.length; index++)
-        FlSpot(
-          index.toDouble(),
-          hasScores
-              ? (trend[index].averageScore ?? 0)
-              : trend[index].assessmentCount.toDouble(),
-        ),
+        if (!hasScores)
+          FlSpot(index.toDouble(), trend[index].assessmentCount.toDouble())
+        else if (trend[index].averageScore == null)
+          FlSpot.nullSpot
+        else
+          FlSpot(index.toDouble(), trend[index].averageScore!),
     ];
 
     final maxValue = hasScores
         ? 100.0
-        : math.max(
-            4,
-            trend.map((point) => point.assessmentCount).fold(0, math.max),
-          ).toDouble();
+        : math
+              .max(
+                4,
+                trend.map((point) => point.assessmentCount).fold(0, math.max),
+              )
+              .toDouble();
     final interval = hasScores
         ? 25.0
         : math.max(1, (maxValue / 4).ceil()).toDouble();
@@ -728,13 +725,13 @@ class _TrendCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              hasScores ? 'Tren Rata-rata Nilai' : 'Tren Jumlah Penilaian',
+              hasScores ? 'Tren Nilai Rata-rata' : 'Tren Jumlah Penilaian',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
-              'Enam bulan terakhir.',
+              '$spanLabel · ${hasScores ? 'nilai 0–100' : 'jumlah penilaian'}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -790,7 +787,7 @@ class _TrendCard extends StatelessWidget {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 26,
+                        reservedSize: 24,
                         interval: 1,
                         getTitlesWidget: (value, meta) {
                           final index = value.round();
@@ -799,9 +796,12 @@ class _TrendCard extends StatelessWidget {
                           }
                           return SideTitleWidget(
                             meta: meta,
-                            space: 6,
+                            space: 8,
+                            fitInside: SideTitleFitInsideData.fromTitleMeta(
+                              meta,
+                            ),
                             child: Text(
-                              AppFormatters.monthLabel(trend[index].month),
+                              AppFormatters.shortMonthLabel(trend[index].month),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: colorScheme.onSurfaceVariant,
@@ -850,6 +850,30 @@ class _TrendCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (hasScoreGaps) ...[
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 14,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Bulan tanpa nilai ditampilkan sebagai garis terputus.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -907,8 +931,7 @@ class _PredicateCard extends StatelessWidget {
                           for (final entry in distribution.entries)
                             PieChartSectionData(
                               value: entry.value.toDouble(),
-                              title:
-                                  '${(entry.value / total * 100).round()}%',
+                              title: '${(entry.value / total * 100).round()}%',
                               showTitle: entry.value / total >= 0.08,
                               color: predicateColor(entry.key, colorScheme),
                               radius: 38,
@@ -1041,8 +1064,7 @@ class _CategoryBreakdownCard extends StatelessWidget {
                           minHeight: 6,
                           color: colorScheme.primary,
                           borderRadius: BorderRadius.circular(99),
-                          backgroundColor:
-                              colorScheme.surfaceContainerHighest,
+                          backgroundColor: colorScheme.surfaceContainerHighest,
                         ),
                       ),
                     ],
@@ -1132,9 +1154,7 @@ class _PeriodComparisonCard extends StatelessWidget {
   }
 
   String _signed(num value) {
-    final text = value is double
-        ? AppFormatters.score(value)
-        : '$value';
+    final text = value is double ? AppFormatters.score(value) : '$value';
     return value > 0 ? '+$text' : text;
   }
 }
@@ -1295,9 +1315,7 @@ class _RankingCard extends StatelessWidget {
     final theme = Theme.of(context);
     final rowsByBranch = <String, List<Assessment>>{};
     for (final assessment in assessments) {
-      rowsByBranch
-          .putIfAbsent(assessment.branchId, () => [])
-          .add(assessment);
+      rowsByBranch.putIfAbsent(assessment.branchId, () => []).add(assessment);
     }
 
     final sections = <Widget>[];
@@ -1451,7 +1469,9 @@ class _MessageCard extends StatelessWidget {
             : colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isError ? colorScheme.errorContainer : colorScheme.outlineVariant,
+          color: isError
+              ? colorScheme.errorContainer
+              : colorScheme.outlineVariant,
         ),
       ),
       child: Column(
@@ -1472,9 +1492,7 @@ class _MessageCard extends StatelessWidget {
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Coba lagi'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 44),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
             ),
           ],
         ],
