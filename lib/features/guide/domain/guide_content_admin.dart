@@ -9,7 +9,8 @@ const List<GuideChapter> adminGuideChapters = [
     steps: [
       'Buka aplikasi, lalu pilih "Masuk".',
       'Isi email dan kata sandi akun admin, lalu tekan "Masuk".',
-      'Di Beranda, Anda melihat ringkasan jumlah mahasantri, penilaian, dan rata-rata nilai.',
+      'Di Beranda, Anda melihat ringkasan jumlah mahasantri, penilaian, dan '
+      'rata-rata nilai. Angka di lingkar adalah rata-rata nilai bulan ini.',
       'Gunakan tab bawah: Beranda, Perkembangan, Riwayat, dan Profil.',
     ],
     tip:
@@ -122,7 +123,9 @@ const List<GuideChapter> adminGuideChapters = [
       'Pilih kategori: Ziyadah, Murojaah, Tahsin, Tashih, Tasmi\', atau Juziah.',
       'Pilih mahasantri dan tanggal penilaian.',
       'Isi juz dari dan juz sampai dengan format 1a–10b.',
-      'Pilih predikat atau isi nilai numerik sesuai kategori.',
+      'Pilih predikat. Nilai numerik terisi otomatis dari predikat dan rubrik. '
+      'Untuk Tasmi\' dan Juziah, predikat boleh dikosongkan.',
+      'Sesuaikan nilai numerik bila perlu; nilai wajib diisi sebelum menyimpan.',
       'Tambahkan catatan bila perlu, lalu simpan.',
     ],
     tip:
@@ -140,6 +143,7 @@ const List<GuideChapter> adminGuideChapters = [
       'Buka tab "Riwayat".',
       'Ketik nama atau NIS mahasantri pada kolom pencarian.',
       'Gunakan filter kategori, cabang, dan periode.',
+      'Kartu bertanda "Diperbarui" berarti penilaian pernah dikoreksi.',
       'Tekan kartu penilaian untuk membuka detail.',
     ],
     tip:
@@ -162,7 +166,9 @@ const List<GuideChapter> adminGuideChapters = [
     ],
     tip:
         'Hanya admin yang boleh menghapus. Data lama tetap tersimpan di audit '
-        'log meskipun penilaian dihapus.',
+        'log meskipun penilaian dihapus. Mahasantri melihat tanggal pembaruan '
+        'untuk koreksi, tetapi tidak menerima pemberitahuan saat penilaian '
+        'dihapus; hubungi mahasantri bila perlu.',
     target: GuideTarget.historyTab,
   ),
   GuideChapter(
@@ -172,8 +178,10 @@ const List<GuideChapter> adminGuideChapters = [
         'Membaca tren, distribusi predikat, ranking, dan perbandingan periode.',
     steps: [
       'Buka tab "Perkembangan".',
-      'Pilih cabang dan periode yang ingin dilihat.',
-      'Lihat grafik tren dan distribusi predikat.',
+      'Gunakan chip filter untuk memilih cabang, periode, atau kategori.',
+      'Lihat perbandingan cabang beserta cakupan mahasantri yang sudah dinilai.',
+      'Lihat grafik "Tren Nilai Rata-rata" dan "Rincian Kategori" untuk '
+      'mengetahui capaian per kategori.',
       'Buka bagian ranking untuk melihat peringkat mahasantri.',
       'Gunakan perbandingan periode untuk melihat perubahan jumlah dan rata-rata nilai.',
     ],

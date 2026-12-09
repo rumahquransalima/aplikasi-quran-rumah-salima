@@ -11,7 +11,8 @@ const List<GuideChapter> musyrifahGuideChapters = [
     steps: [
       'Buka aplikasi, lalu pilih "Masuk".',
       'Isi email dan kata sandi akun musyrifah.',
-      'Di Beranda, Anda melihat ringkasan mahasantri dan penilaian cabang tugas Anda.',
+      'Di Beranda, Anda melihat ringkasan mahasantri dan penilaian cabang '
+      'tugas Anda. Angka di lingkar adalah rata-rata nilai bulan ini.',
       'Gunakan tab Beranda, Perkembangan, Riwayat, dan Profil.',
     ],
     tip:
@@ -29,6 +30,8 @@ const List<GuideChapter> musyrifahGuideChapters = [
       'Pilih mahasantri dan tanggal penilaian.',
       'Isi juz dari dan juz sampai dengan format 1a–10b.',
       'Pilih predikat: Mumtaz, Jayyid Jiddan, Jayyid, atau Mengulang.',
+      'Nilai numerik terisi otomatis dari predikat dan rubrik. Sesuaikan bila '
+      'perlu; nilai wajib diisi sebelum menyimpan.',
       'Tambahkan catatan bila perlu, lalu simpan.',
     ],
     tip:
@@ -46,7 +49,8 @@ const List<GuideChapter> musyrifahGuideChapters = [
       'Pilih mahasantri dan tanggal penilaian.',
       'Isi juz dari dan juz sampai.',
       'Tulis evaluasi pada kolom paragraf yang tersedia.',
-      'Isi nilai numerik atau predikat, lalu simpan.',
+      'Pilih predikat, lalu sesuaikan nilai numerik yang terisi otomatis.',
+      'Simpan. Nilai numerik wajib diisi.',
     ],
     tip:
         'Kolom evaluasi dipakai untuk menjelaskan bagian bacaan yang perlu '
@@ -61,7 +65,8 @@ const List<GuideChapter> musyrifahGuideChapters = [
       'Dari Beranda, pilih "Input Penilaian".',
       "Pilih kategori \"Tasmi'\" atau \"Juziah\".",
       'Pilih mahasantri dan tanggal penilaian.',
-      'Isi juz dan nilai sesuai rubrik yang berlaku.',
+      'Isi juz, pilih predikat bila perlu, lalu isi nilai numerik sesuai '
+      'rubrik yang berlaku.',
       'Tambahkan catatan bila ada, lalu simpan.',
     ],
     tip:
@@ -77,6 +82,7 @@ const List<GuideChapter> musyrifahGuideChapters = [
       'Buka tab "Riwayat".',
       'Ketik nama atau NIS mahasantri pada kolom pencarian.',
       'Gunakan filter kategori dan periode.',
+      'Kartu bertanda "Diperbarui" berarti penilaian pernah dikoreksi.',
       'Tekan kartu penilaian untuk melihat detail.',
     ],
     tip:
@@ -96,8 +102,10 @@ const List<GuideChapter> musyrifahGuideChapters = [
       'Simpan. Perubahan tercatat di audit log.',
     ],
     tip:
-        'Musyrifah dapat mengoreksi, tetapi tidak dapat menghapus penilaian. '
-        'Penghapusan hanya dilakukan admin.',
+        'Mahasantri melihat nilai terbaru dan tanggal pembaruan, tetapi tidak '
+        'melihat alasan atau identitas pengoreksi. Musyrifah dapat mengoreksi, '
+        'tetapi tidak dapat menghapus penilaian; penghapusan hanya dilakukan '
+        'admin.',
     target: GuideTarget.historyTab,
   ),
   GuideChapter(
@@ -106,8 +114,11 @@ const List<GuideChapter> musyrifahGuideChapters = [
     goal: 'Membaca tren dan peringkat mahasantri di cabang tugas Anda.',
     steps: [
       'Buka tab "Perkembangan".',
-      'Pilih periode yang ingin dilihat.',
-      'Lihat grafik tren dan distribusi predikat.',
+      'Gunakan chip filter untuk memilih periode, cabang tugas, atau kategori.',
+      'Lihat "Perlu Perhatian" untuk menemukan mahasantri yang menurun, bernilai '
+      'rendah, belum dinilai, atau lama tidak dinilai.',
+      'Lihat grafik "Tren Nilai Rata-rata" dan "Rincian Kategori" untuk '
+      'mengetahui capaian per kategori.',
       'Buka ranking untuk melihat peringkat mahasantri cabang Anda.',
     ],
     tip:

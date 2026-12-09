@@ -9,7 +9,8 @@ const List<GuideChapter> mahasantriGuideChapters = [
     steps: [
       'Buka aplikasi, lalu pilih "Masuk".',
       'Isi email dan kata sandi akun mahasantri.',
-      'Di Beranda, Anda melihat ringkasan penilaian dan nilai pribadi.',
+      'Di Beranda, Anda melihat ringkasan penilaian dan nilai pribadi. '
+      'Angka di lingkar menunjukkan rata-rata nilai bulan ini.',
       'Gunakan tab Beranda, Perkembangan, Riwayat, dan Profil.',
     ],
     tip:
@@ -25,6 +26,7 @@ const List<GuideChapter> mahasantriGuideChapters = [
       'Buka tab "Riwayat".',
       'Gunakan pencarian atau filter kategori dan periode bila perlu.',
       'Daftar penilaian akan menampilkan tanggal, kategori, juz, dan predikat.',
+      'Kartu bertanda "Diperbarui" berarti penilaian pernah dikoreksi petugas.',
       'Tekan salah satu kartu untuk membuka detail.',
     ],
     tip:
@@ -43,10 +45,13 @@ const List<GuideChapter> mahasantriGuideChapters = [
       'Periksa tanggal, kategori, dan rentang juz.',
       'Baca predikat dan nilai numerik bila tersedia.',
       'Baca catatan atau evaluasi dari musyrifah.',
+      'Jika muncul keterangan "Diperbarui", baca tanggal pembaruan dan nilai '
+      'terbaru yang ditampilkan.',
     ],
     tip:
         'Jika ada data yang terasa salah, hubungi musyrifah atau admin. '
-        'Perubahan hanya dapat dilakukan oleh petugas.',
+        'Perubahan hanya dapat dilakukan oleh petugas; alasan koreksi bersifat '
+        'internal.',
     target: GuideTarget.historyTab,
   ),
   GuideChapter(
@@ -55,13 +60,17 @@ const List<GuideChapter> mahasantriGuideChapters = [
     goal: 'Melihat tren nilai dan distribusi predikat dari waktu ke waktu.',
     steps: [
       'Buka tab "Perkembangan".',
-      'Lihat grafik tren penilaian per bulan.',
-      'Lihat distribusi predikat untuk mengetahui capaian yang dominan.',
-      'Gunakan informasi ini untuk mengetahui bagian yang perlu ditingkatkan.',
+      'Gunakan chip filter untuk memilih periode atau kategori.',
+      'Lihat "Posisi Anda" untuk mengetahui peringkat dan rata-rata pribadi '
+      'dibanding rata-rata cabang.',
+      'Baca grafik "Tren Nilai Rata-rata" (atau "Tren Jumlah Penilaian" bila '
+      'belum ada nilai). Garis terputus berarti bulan itu belum memiliki nilai.',
+      'Lihat "Rincian Kategori" untuk rata-rata tiap kategori, lalu '
+      '"Perbandingan Periode" dan "Distribusi Predikat".',
     ],
     tip:
-        'Grafik dihitung dari penilaian yang memiliki nilai. Jika belum ada '
-        'nilai, grafik akan tampil kosong.',
+        'Posisi hanya menampilkan ringkasan, bukan nama atau nilai mahasantri '
+        'lain. Grafik dihitung dari penilaian bernilai numerik.',
     target: GuideTarget.progressTab,
   ),
   GuideChapter(
