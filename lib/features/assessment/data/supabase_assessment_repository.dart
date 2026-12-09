@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/utils/formatters.dart';
 import '../../auth/domain/app_user.dart';
+import '../../progress/domain/student_progress_position.dart';
 import '../domain/academic_period.dart';
 import '../domain/assessment.dart';
 import '../domain/assessment_rubric.dart';
@@ -380,6 +381,47 @@ class SupabaseAssessmentRepository implements AssessmentRepository {
     } catch (_) {
       throw const AssessmentRepositoryException(
         'Statistik dashboard gagal dimuat. Periksa koneksi internet Anda.',
+      );
+    }
+  }
+
+  @override
+  Future<StudentProgressPosition?> fetchMyProgressPosition({
+    DateTime? from,
+    DateTime? to,
+    AssessmentCategory? category,
+  }) async {
+    try {
+      final response = await _client.rpc<dynamic>(
+        'get_my_progress_position',
+        params: {
+          'p_from': from == null ? null : AppFormatters.isoDate(from),
+          'p_to': to == null ? null : AppFormatters.isoDate(to),
+          'p_category': category?.value,
+        },
+      );
+
+      Map<String, dynamic>? row;
+      if (response is List && response.isNotEmpty) {
+        final first = response.first;
+        if (first is Map<String, dynamic>) {
+          row = first;
+        } else if (first is Map) {
+          row = first.cast<String, dynamic>();
+        }
+      } else if (response is Map<String, dynamic>) {
+        row = response;
+      }
+
+      if (row == null) {
+        return null;
+      }
+      return StudentProgressPosition.fromRpcRow(row);
+    } on PostgrestException catch (error) {
+      throw AssessmentRepositoryException(_mapPostgrestError(error));
+    } catch (_) {
+      throw const AssessmentRepositoryException(
+        'Posisi perkembangan gagal dimuat. Periksa koneksi internet Anda.',
       );
     }
   }

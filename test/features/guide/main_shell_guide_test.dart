@@ -9,6 +9,7 @@ import 'package:rumah_quran_salima/features/assessment/domain/assessment_rubric.
 import 'package:rumah_quran_salima/features/assessment/domain/audit_log_entry.dart';
 import 'package:rumah_quran_salima/features/assessment/domain/dashboard_stats.dart';
 import 'package:rumah_quran_salima/features/assessment/domain/student_option.dart';
+import 'package:rumah_quran_salima/features/progress/domain/student_progress_position.dart';
 import 'package:rumah_quran_salima/features/auth/domain/app_user.dart';
 import 'package:rumah_quran_salima/features/auth/domain/user_role.dart';
 import 'package:rumah_quran_salima/features/dashboard/presentation/main_shell_screen.dart';
@@ -142,4 +143,11 @@ class _FakeAssessmentRepository implements AssessmentRepository {
 
   @override
   Future<List<StudentOption>> fetchStudents() async => const [];
+
+  @override
+  Future<StudentProgressPosition?> fetchMyProgressPosition({
+    DateTime? from,
+    DateTime? to,
+    AssessmentCategory? category,
+  }) async => null;
 }

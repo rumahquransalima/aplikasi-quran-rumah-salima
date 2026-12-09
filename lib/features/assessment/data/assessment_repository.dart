@@ -1,4 +1,5 @@
 import '../../auth/domain/app_user.dart';
+import '../../progress/domain/student_progress_position.dart';
 import '../domain/academic_period.dart';
 import '../domain/assessment.dart';
 import '../domain/assessment_rubric.dart';
@@ -41,6 +42,18 @@ abstract interface class AssessmentRepository {
   });
 
   Future<DashboardStats> fetchDashboardStats(AppUser user);
+
+  /// Posisi dan rata-rata pribadi mahasantri dalam cabangnya.
+  ///
+  /// Diambil lewat RPC `get_my_progress_position` yang hanya mengembalikan
+  /// agregat; tidak pernah memuat nama atau nilai santri lain. Mengembalikan
+  /// `null` bila pengguna tidak terhubung ke baris `students` atau belum punya
+  /// nilai numerik pada filter yang diminta.
+  Future<StudentProgressPosition?> fetchMyProgressPosition({
+    DateTime? from,
+    DateTime? to,
+    AssessmentCategory? category,
+  });
 }
 
 /// Exception dengan pesan siap tampil di UI.
