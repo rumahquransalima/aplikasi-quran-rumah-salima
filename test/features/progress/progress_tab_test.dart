@@ -143,6 +143,26 @@ void main() {
     expect(find.text('Aisyah Nur Fadhilah'), findsWidgets);
   });
 
+  testWidgets('memilih semua periode menampilkan tombol reset', (tester) async {
+    useLargeProgressViewport(tester);
+    final backend = FakeBackend();
+    final user = await signedInUser(backend, 'u-admin');
+
+    await tester.pumpWidget(
+      progressApp(user, FakeAssessmentRepository(backend)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Reset'), findsNothing);
+
+    await tester.tap(find.textContaining('Periode:'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Semua periode').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Periode: Semua periode'), findsOneWidget);
+    expect(find.text('Reset'), findsOneWidget);
+  });
+
   testWidgets('banner truncation menyebut batas data', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

@@ -232,8 +232,7 @@ class _ProgressTabState extends State<ProgressTab> {
     final defaultPeriodId = AcademicPeriod.defaultOf(_periods)?.id;
     return _selectedBranchId != null ||
         _selectedCategory != null ||
-        (_selectedPeriodId != null &&
-            _selectedPeriodId != defaultPeriodId);
+        _selectedPeriodId != defaultPeriodId;
   }
 
   List<Assessment> get _filtered {
