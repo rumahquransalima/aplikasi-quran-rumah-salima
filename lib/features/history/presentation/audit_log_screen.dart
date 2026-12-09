@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/repository_overrides.dart';
 import '../../../core/utils/formatters.dart';
 import '../../assessment/data/assessment_repository.dart';
 import '../../assessment/data/supabase_assessment_repository.dart';
@@ -26,7 +27,10 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAssessmentRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.assessment ??
+        SupabaseAssessmentRepository();
     _load();
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/juz_options.dart';
+import '../../../core/di/repository_overrides.dart';
 import '../../../core/utils/formatters.dart';
 import '../../auth/domain/app_user.dart';
 import '../data/assessment_repository.dart';
@@ -58,7 +59,10 @@ class _AssessmentFormScreenState extends State<AssessmentFormScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAssessmentRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.assessment ??
+        SupabaseAssessmentRepository();
     final now = DateTime.now();
     _date = DateTime(now.year, now.month, now.day);
     _studentId = widget.initialStudentId;

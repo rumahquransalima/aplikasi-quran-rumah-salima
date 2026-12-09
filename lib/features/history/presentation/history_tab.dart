@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/di/repository_overrides.dart';
 import '../../assessment/data/assessment_repository.dart';
 import '../../assessment/data/supabase_assessment_repository.dart';
 import '../../assessment/domain/academic_period.dart';
@@ -53,7 +54,10 @@ class _HistoryTabState extends State<HistoryTab> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAssessmentRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.assessment ??
+        SupabaseAssessmentRepository();
     _scrollController.addListener(_onScroll);
     _load();
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/di/repository_overrides.dart';
 import '../../assessment/domain/assessment.dart';
 import '../../assessment/domain/assessment_rubric.dart';
 import '../data/admin_repository.dart';
@@ -26,7 +27,10 @@ class _AdminRubricsScreenState extends State<AdminRubricsScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAdminRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.admin ??
+        SupabaseAdminRepository();
     _load();
   }
 

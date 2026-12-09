@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/juz_options.dart';
+import '../../../core/di/repository_overrides.dart';
 import '../../../core/utils/formatters.dart';
 import '../../assessment/data/assessment_repository.dart';
 import '../../assessment/data/supabase_assessment_repository.dart';
@@ -27,7 +28,10 @@ Future<bool?> showAssessmentDetailSheet(
     builder: (_) => _AssessmentDetailSheet(
       user: user,
       assessment: assessment,
-      repository: repository ?? SupabaseAssessmentRepository(),
+      repository:
+          repository ??
+          RepositoryOverrides.assessment ??
+          SupabaseAssessmentRepository(),
     ),
   );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../../../core/di/repository_overrides.dart';
 import '../../../core/utils/formatters.dart';
 import '../../assessment/data/assessment_paging.dart';
 import '../../assessment/data/assessment_repository.dart';
@@ -48,7 +49,10 @@ class _ReportScreenState extends State<ReportScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAssessmentRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.assessment ??
+        SupabaseAssessmentRepository();
     _loadStudents();
   }
 

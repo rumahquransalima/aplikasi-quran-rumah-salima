@@ -496,7 +496,42 @@ Mahasantri tidak dapat melihat nilai, ranking, atau data mahasantri lain.
 
 ---
 
-## 9. Referensi
+## 9. E2E Otomatis (Backend Palsu)
+
+Untuk memeriksa alur tiap role tanpa mengetik manual dan tanpa menyentuh data
+Supabase:
+
+```bash
+./scripts/e2e_roles.sh
+```
+
+Tes berjalan di jendela desktop Linux dan memberi jeda ±1,6 detik di setiap
+langkah, sehingga perpindahan layar antar role bisa ditonton. Kartu status di
+bagian atas layar menampilkan langkah yang sedang berjalan, kursor buatan
+bergerak ke setiap tombol sebelum diklik, teks diketik bertahap, dan daftar
+digulir perlahan. Data dibuat di memori (fake repository) dan direset setiap
+kali tes dijalankan.
+
+Yang dicakup:
+
+- **Admin** — login, input penilaian, koreksi, hapus, rapor individu/gabungan,
+  seluruh menu Manajemen Data, audit log, logout.
+- **Musyrifah** — login, riwayat + detail (punya Koreksi, tanpa Hapus),
+  perkembangan, rapor, logout.
+- **Mahasantri** — login, rapor pribadi, riwayat, perkembangan, ubah profil,
+  logout.
+
+Menjalankan satu role saja:
+
+```bash
+./scripts/e2e_roles.sh --plain-name "Admin:"
+```
+
+File tes: `integration_test/e2e_roles_test.dart`; data palsu:
+`integration_test/support/fake_backend.dart`. Di produksi override repository
+bernilai `null`, jadi aplikasi tetap memakai Supabase.
+
+## 10. Referensi
 
 - [`DOCS-final-config.md`](DOCS-final-config.md) — runbook konfigurasi project.
 - [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md) — schema, RLS, RPC, dan

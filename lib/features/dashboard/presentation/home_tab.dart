@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/repository_overrides.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/brand_mark.dart';
@@ -43,7 +44,10 @@ class _HomeTabState extends State<HomeTab> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAssessmentRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.assessment ??
+        SupabaseAssessmentRepository();
     _loadStats();
   }
 

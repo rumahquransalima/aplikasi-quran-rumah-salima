@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/repository_overrides.dart';
 import '../../auth/domain/app_user.dart';
 import '../data/admin_repository.dart';
 import '../data/supabase_admin_repository.dart';
@@ -23,7 +24,10 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAdminRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.admin ??
+        SupabaseAdminRepository();
     _load();
   }
 

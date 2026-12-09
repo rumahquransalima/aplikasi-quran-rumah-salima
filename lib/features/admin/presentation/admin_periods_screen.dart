@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/repository_overrides.dart';
 import '../../../core/utils/formatters.dart';
 import '../../assessment/domain/academic_period.dart';
 import '../data/admin_repository.dart';
@@ -24,7 +25,10 @@ class _AdminPeriodsScreenState extends State<AdminPeriodsScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAdminRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.admin ??
+        SupabaseAdminRepository();
     _load();
   }
 

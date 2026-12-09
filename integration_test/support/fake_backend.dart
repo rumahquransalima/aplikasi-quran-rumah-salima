@@ -199,7 +199,7 @@ class FakeBackend {
       AuditLogEntry(
         id: 'log-1',
         assessmentId: 'a-2',
-        action: 'CORRECT',
+        action: 'UPDATE',
         changedByName: 'Ustadzah Fatimah',
         correctionReason: 'Predikat dinaikkan setelah evaluasi ulang.',
         oldData: const {'predicate': 'Jayyid'},
@@ -580,7 +580,7 @@ class FakeAssessmentRepository implements AssessmentRepository {
       AuditLogEntry(
         id: backend.nextId('log'),
         assessmentId: old.id,
-        action: 'CORRECT',
+        action: 'UPDATE',
         changedByName: user?.fullName ?? 'Pengguna',
         correctionReason: reason,
         oldData: old.toCorrectionPayload(),
