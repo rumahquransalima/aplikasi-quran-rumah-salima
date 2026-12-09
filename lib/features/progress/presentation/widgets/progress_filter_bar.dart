@@ -39,9 +39,9 @@ class ProgressFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelStyle = Theme.of(context).textTheme.labelLarge?.copyWith(
-      color: AppColors.ink,
-    );
+    final labelStyle = Theme.of(
+      context,
+    ).textTheme.labelLarge?.copyWith(color: AppColors.ink);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -76,10 +76,7 @@ class ProgressFilterBar extends StatelessWidget {
             onPressed: onCategoryTap,
           ),
           if (hasActiveFilters && onReset != null)
-            TextButton(
-              onPressed: onReset,
-              child: const Text('Reset'),
-            ),
+            TextButton(onPressed: onReset, child: const Text('Reset')),
         ],
       ),
     );
@@ -112,8 +109,9 @@ Future<T?> showProgressFilterSheet<T>({
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
                 child: Text(
                   title,
-                  style: Theme.of(sheetContext).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               Flexible(
@@ -129,8 +127,7 @@ Future<T?> showProgressFilterSheet<T>({
                       trailing: isSelected
                           ? const Icon(Icons.check, color: AppColors.emerald)
                           : null,
-                      onTap: () =>
-                          Navigator.of(sheetContext).pop(option.value),
+                      onTap: () => Navigator.of(sheetContext).pop(option.value),
                     );
                   },
                 ),
@@ -141,4 +138,58 @@ Future<T?> showProgressFilterSheet<T>({
       );
     },
   );
+}
+
+/// Peringatan bahwa angka dihitung dari sebagian data karena batas baris.
+class ProgressTruncationBanner extends StatelessWidget {
+  const ProgressTruncationBanner({super.key, this.maxRows = 20000});
+
+  final int maxRows;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.goldSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.gold),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.warning_amber_rounded,
+            size: 20,
+            color: AppColors.goldInk,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Data pada filter ini sangat banyak. Angka dihitung dari '
+              '${_formatCount(maxRows)} penilaian terbaru; persempit periode '
+              'atau cabang untuk hasil lengkap.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.goldInk,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _formatCount(int value) {
+    final digits = value.toString();
+    final buffer = StringBuffer();
+    for (var index = 0; index < digits.length; index++) {
+      if (index > 0 && (digits.length - index) % 3 == 0) {
+        buffer.write('.');
+      }
+      buffer.write(digits[index]);
+    }
+    return buffer.toString();
+  }
 }

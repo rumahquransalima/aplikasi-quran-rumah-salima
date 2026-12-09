@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/di/repository_overrides.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/utils/formatters.dart';
@@ -13,13 +14,15 @@ import '../../assessment/data/assessment_repository.dart';
 import '../../assessment/data/supabase_assessment_repository.dart';
 import '../../assessment/domain/academic_period.dart';
 import '../../assessment/domain/assessment.dart';
+import '../../assessment/domain/student_option.dart';
 import '../../assessment/presentation/widgets/predicate_badge.dart';
 import '../../auth/domain/app_user.dart';
 import '../domain/progress_analytics.dart';
-
-/// Tab Perkembangan: tren bulanan & distribusi predikat (fl_chart).
-const String _allBranches = '__all_branches__';
-const String _allPeriods = '__all_periods__';
+import '../domain/student_progress_position.dart';
+import 'widgets/attention_card.dart';
+import 'widgets/branch_comparison_card.dart';
+import 'widgets/my_position_card.dart';
+import 'widgets/progress_filter_bar.dart';
 
 class ProgressTab extends StatefulWidget {
   const ProgressTab({super.key, required this.user, this.repository});
@@ -37,6 +40,9 @@ class _ProgressTabState extends State<ProgressTab> {
   List<Assessment> _assessments = const [];
   List<Assessment> _previousAssessments = const [];
   List<AcademicPeriod> _periods = const [];
+  List<StudentOption> _students = const [];
+  StudentProgressPosition? _myPosition;
+  bool _dataTruncated = false;
   bool _isLoading = true;
   bool _didApplyDefaultPeriod = false;
   String? _errorMessage;
@@ -47,7 +53,10 @@ class _ProgressTabState extends State<ProgressTab> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SupabaseAssessmentRepository();
+    _repository =
+        widget.repository ??
+        RepositoryOverrides.assessment ??
+        SupabaseAssessmentRepository();
     _load();
   }
 
@@ -68,30 +77,64 @@ class _ProgressTabState extends State<ProgressTab> {
       }
 
       final period = _selectedPeriod;
-      final assessments = await _repository.fetchAllAssessments(
+      final previousPeriod = _previousPeriod;
+
+      final currentFuture = _repository.fetchAllAssessmentsResult(
         AssessmentQuery(
           branchId: _selectedBranchId,
           from: period?.startDate,
           to: period?.endDate,
         ),
       );
+      final previousFuture = previousPeriod == null
+          ? Future<AssessmentFetchResult>.value(
+              const AssessmentFetchResult(
+                assessments: [],
+                truncated: false,
+              ),
+            )
+          : _repository
+                .fetchAllAssessmentsResult(
+                  AssessmentQuery(
+                    branchId: _selectedBranchId,
+                    from: previousPeriod.startDate,
+                    to: previousPeriod.endDate,
+                  ),
+                )
+                .catchError(
+                  (_) => const AssessmentFetchResult(
+                    assessments: [],
+                    truncated: false,
+                  ),
+                );
+      final rosterFuture = widget.user.isMahasantri
+          ? Future<List<StudentOption>>.value(const [])
+          : _repository.fetchStudents().catchError(
+              (_) => const <StudentOption>[],
+            );
+      final positionFuture = widget.user.isMahasantri &&
+              widget.user.hasStudentProfile
+          ? _repository
+                .fetchMyProgressPosition(
+                  from: period?.startDate,
+                  to: period?.endDate,
+                  category: _selectedCategory,
+                )
+                .catchError((_) => null)
+          : Future<StudentProgressPosition?>.value(null);
 
-      var previous = const <Assessment>[];
-      final previousPeriod = _previousPeriod;
-      if (previousPeriod != null) {
-        previous = await _repository.fetchAllAssessments(
-          AssessmentQuery(
-            branchId: _selectedBranchId,
-            from: previousPeriod.startDate,
-            to: previousPeriod.endDate,
-          ),
-        );
-      }
+      final current = await currentFuture;
+      final previous = await previousFuture;
+      final roster = await rosterFuture;
+      final position = await positionFuture;
 
       if (mounted) {
         setState(() {
-          _assessments = assessments;
-          _previousAssessments = previous;
+          _assessments = current.assessments;
+          _previousAssessments = previous.assessments;
+          _students = roster;
+          _myPosition = position;
+          _dataTruncated = current.truncated || previous.truncated;
         });
       }
     } on AssessmentRepositoryException catch (error) {
@@ -108,6 +151,27 @@ class _ProgressTabState extends State<ProgressTab> {
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _loadPosition() async {
+    if (!widget.user.isMahasantri || !widget.user.hasStudentProfile) {
+      return;
+    }
+    final period = _selectedPeriod;
+    try {
+      final position = await _repository.fetchMyProgressPosition(
+        from: period?.startDate,
+        to: period?.endDate,
+        category: _selectedCategory,
+      );
+      if (mounted) {
+        setState(() => _myPosition = position);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _myPosition = null);
       }
     }
   }
@@ -133,6 +197,45 @@ class _ProgressTabState extends State<ProgressTab> {
     return _periods[index + 1];
   }
 
+  bool get _showBranchFilter =>
+      widget.user.isAdmin || widget.user.branches.length > 1;
+
+  String get _subtitle {
+    final user = widget.user;
+    if (user.isAdmin) {
+      return 'Ringkasan perkembangan seluruh cabang.';
+    }
+    if (user.isMusyrifah) {
+      if (user.branches.length == 1) {
+        return 'Perkembangan cabang ${user.branches.first.name}.';
+      }
+      return 'Perkembangan cabang tugas Anda.';
+    }
+    return 'Tren dan posisi pribadi Anda.';
+  }
+
+  String get _periodLabel => _selectedPeriod?.name ?? 'Semua periode';
+
+  String get _branchLabel {
+    for (final branch in widget.user.branches) {
+      if (branch.id == _selectedBranchId) {
+        return branch.name;
+      }
+    }
+    return widget.user.isAdmin ? 'Semua cabang' : 'Semua cabang tugas';
+  }
+
+  String get _categoryLabel =>
+      _selectedCategory?.label ?? 'Semua kategori';
+
+  bool get _hasActiveFilters {
+    final defaultPeriodId = AcademicPeriod.defaultOf(_periods)?.id;
+    return _selectedBranchId != null ||
+        _selectedCategory != null ||
+        (_selectedPeriodId != null &&
+            _selectedPeriodId != defaultPeriodId);
+  }
+
   List<Assessment> get _filtered {
     if (_selectedCategory == null) {
       return _assessments;
@@ -142,11 +245,131 @@ class _ProgressTabState extends State<ProgressTab> {
         .toList(growable: false);
   }
 
+  List<Assessment> get _filteredPrevious {
+    if (_selectedCategory == null) {
+      return _previousAssessments;
+    }
+    return _previousAssessments
+        .where((assessment) => assessment.category == _selectedCategory)
+        .toList(growable: false);
+  }
+
+  Future<void> _pickPeriod() async {
+    final selected = await showProgressFilterSheet<String?>(
+      context: context,
+      title: 'Pilih periode',
+      selected: _selectedPeriodId,
+      options: [
+        const ProgressFilterOption<String?>(
+          value: null,
+          label: 'Semua periode',
+        ),
+        for (final period in _periods)
+          ProgressFilterOption<String?>(
+            value: period.id,
+            label: period.name,
+          ),
+      ],
+    );
+    if (!mounted || selected == _selectedPeriodId) {
+      return;
+    }
+    setState(() => _selectedPeriodId = selected);
+    await _load();
+  }
+
+  Future<void> _pickBranch() async {
+    final selected = await showProgressFilterSheet<String?>(
+      context: context,
+      title: 'Pilih cabang',
+      selected: _selectedBranchId,
+      options: [
+        ProgressFilterOption<String?>(
+          value: null,
+          label: widget.user.isAdmin
+              ? 'Semua cabang'
+              : 'Semua cabang tugas',
+        ),
+        for (final branch in widget.user.branches)
+          ProgressFilterOption<String?>(
+            value: branch.id,
+            label: branch.name,
+          ),
+      ],
+    );
+    if (!mounted || selected == _selectedBranchId) {
+      return;
+    }
+    setState(() => _selectedBranchId = selected);
+    await _load();
+  }
+
+  Future<void> _pickCategory() async {
+    final selected = await showProgressFilterSheet<AssessmentCategory?>(
+      context: context,
+      title: 'Pilih kategori',
+      selected: _selectedCategory,
+      options: [
+        const ProgressFilterOption<AssessmentCategory?>(
+          value: null,
+          label: 'Semua kategori',
+        ),
+        for (final category in AssessmentCategory.values)
+          ProgressFilterOption<AssessmentCategory?>(
+            value: category,
+            label: category.label,
+          ),
+      ],
+    );
+    if (!mounted || selected == _selectedCategory) {
+      return;
+    }
+    setState(() => _selectedCategory = selected);
+    if (widget.user.isMahasantri) {
+      await _loadPosition();
+    }
+  }
+
+  Future<void> _resetFilters() async {
+    setState(() {
+      _selectedPeriodId = AcademicPeriod.defaultOf(_periods)?.id;
+      _selectedBranchId = null;
+      _selectedCategory = null;
+    });
+    await _load();
+  }
+
+  Widget _emptyState() {
+    final user = widget.user;
+    if (user.isMahasantri && !user.hasStudentProfile) {
+      return const EmptyState(
+        icon: Icons.person_off_outlined,
+        title: 'Akun belum terhubung',
+        message:
+            'Akun Anda belum terhubung ke data mahasantri. Hubungi admin '
+            'untuk menautkan akun.',
+      );
+    }
+
+    final message = user.isAdmin
+        ? 'Belum ada penilaian pada filter ini.'
+        : user.isMusyrifah
+        ? 'Belum ada penilaian santri cabang Anda pada filter ini.'
+        : 'Belum ada penilaian untuk Anda pada filter ini.';
+
+    return EmptyState(
+      icon: Icons.query_stats_rounded,
+      title: 'Belum ada data pada filter ini',
+      message:
+          '$message Grafik dan ringkasan akan muncul setelah penilaian '
+          'pertama tercatat.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final showBranchFilter = widget.user.branches.length > 1;
     final filtered = _filtered;
 
     return SafeArea(
@@ -180,9 +403,7 @@ class _ProgressTabState extends State<ProgressTab> {
                         ),
                       ),
                       Text(
-                        widget.user.isMahasantri
-                            ? 'Tren penilaian pribadi Anda.'
-                            : 'Tren penilaian sesuai cabang tugas.',
+                        _subtitle,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -197,88 +418,21 @@ class _ProgressTabState extends State<ProgressTab> {
                 ),
               ],
             ),
-            if (showBranchFilter) ...[
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedBranchId ?? _allBranches,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Filter cabang',
-                  prefixIcon: Icon(Icons.account_tree_outlined),
-                ),
-                items: [
-                  const DropdownMenuItem(
-                    value: _allBranches,
-                    child: Text('Semua cabang yang dapat diakses'),
-                  ),
-                  for (final branch in widget.user.branches)
-                    DropdownMenuItem(
-                      value: branch.id,
-                      child: Text(branch.name),
-                    ),
-                ],
-                onChanged: (value) {
-                  setState(
-                    () => _selectedBranchId = value == _allBranches
-                        ? null
-                        : value,
-                  );
-                  _load();
-                },
-              ),
-            ],
-            if (_periods.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedPeriodId ?? _allPeriods,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Filter periode akademik',
-                  prefixIcon: Icon(Icons.date_range_outlined),
-                ),
-                items: [
-                  const DropdownMenuItem(
-                    value: _allPeriods,
-                    child: Text('Semua periode'),
-                  ),
-                  for (final period in _periods)
-                    DropdownMenuItem(
-                      value: period.id,
-                      child: Text(period.name),
-                    ),
-                ],
-                onChanged: (value) {
-                  setState(
-                    () => _selectedPeriodId = value == _allPeriods
-                        ? null
-                        : value,
-                  );
-                  _load();
-                },
-              ),
-            ],
-            const SizedBox(height: 16),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _CategoryChip(
-                    label: 'Semua',
-                    selected: _selectedCategory == null,
-                    onTap: () => setState(() => _selectedCategory = null),
-                  ),
-                  for (final category in AssessmentCategory.values) ...[
-                    const SizedBox(width: 8),
-                    _CategoryChip(
-                      label: category.label,
-                      selected: _selectedCategory == category,
-                      onTap: () =>
-                          setState(() => _selectedCategory = category),
-                    ),
-                  ],
-                ],
-              ),
+            const SizedBox(height: 14),
+            ProgressFilterBar(
+              periodLabel: _periodLabel,
+              onPeriodTap: _pickPeriod,
+              branchLabel: _showBranchFilter ? _branchLabel : null,
+              onBranchTap: _showBranchFilter ? _pickBranch : null,
+              categoryLabel: _categoryLabel,
+              onCategoryTap: _pickCategory,
+              hasActiveFilters: _hasActiveFilters,
+              onReset: _hasActiveFilters ? _resetFilters : null,
             ),
+            if (_dataTruncated) ...[
+              const SizedBox(height: 10),
+              const ProgressTruncationBanner(),
+            ],
             const SizedBox(height: 20),
             if (_isLoading)
               const ProgressSkeleton()
@@ -288,110 +442,199 @@ class _ProgressTabState extends State<ProgressTab> {
                 isError: true,
                 onRetry: _load,
               )
+            else if (widget.user.isMahasantri &&
+                !widget.user.hasStudentProfile)
+              _emptyState()
             else if (filtered.isEmpty)
-              const EmptyState(
-                icon: Icons.query_stats_rounded,
-                title: 'Belum ada data pada filter ini',
-                message:
-                    'Grafik dan ringkasan akan muncul setelah penilaian '
-                    'pertama tercatat pada filter yang dipilih.',
-              )
-            else ...[
-              _SummaryRow(assessments: filtered),
-              if (_selectedPeriod != null) ...[
-                const SizedBox(height: 16),
-                _PeriodComparisonCard(
-                  periodLabel: _selectedPeriod!.name,
-                  previousPeriodLabel: _previousPeriod?.name,
-                  current: _assessments,
-                  previous: _previousAssessments,
-                ),
-              ],
-              if (!widget.user.isMahasantri) ...[
-                const SizedBox(height: 16),
-                _RankingCard(assessments: _assessments),
-              ],
-              const SizedBox(height: 16),
-              _TrendCard(assessments: filtered),
-              const SizedBox(height: 16),
-              _PredicateCard(assessments: filtered),
-              const SizedBox(height: 16),
-              _CategoryBreakdownCard(assessments: filtered),
-            ],
+              _emptyState()
+            else
+              ..._contentForRole(filtered, _filteredPrevious),
           ],
         ),
       ),
     );
   }
-}
 
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-        color: selected ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
-        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+  List<_SummaryItem> _summaryItems(List<Assessment> assessments) {
+    final average = ProgressAnalytics.averageScore(assessments);
+    final baseItems = [
+      _SummaryItem(
+        icon: Icons.fact_check_outlined,
+        label: 'Penilaian',
+        value: '${assessments.length}',
       ),
-      selectedColor: colorScheme.primary,
-      side: BorderSide(
-        color: selected ? Colors.transparent : colorScheme.outlineVariant,
+      _SummaryItem(
+        icon: Icons.speed_rounded,
+        label: 'Rata-rata',
+        value: AppFormatters.score(average),
       ),
-      showCheckmark: false,
+    ];
+
+    if (widget.user.isAdmin) {
+      final branchCount = assessments
+          .map((assessment) => assessment.branchId)
+          .toSet()
+          .length;
+      return [
+        ...baseItems,
+        _SummaryItem(
+          icon: Icons.account_tree_outlined,
+          label: 'Cabang',
+          value: '$branchCount',
+        ),
+      ];
+    }
+
+    if (widget.user.isMusyrifah) {
+      final assessedStudents = assessments
+          .map((assessment) => assessment.studentId)
+          .toSet()
+          .length;
+      return [
+        ...baseItems,
+        _SummaryItem(
+          icon: Icons.groups_outlined,
+          label: 'Santri dinilai',
+          value: '$assessedStudents',
+        ),
+      ];
+    }
+
+    final dominant = ProgressAnalytics.dominantPredicate(assessments);
+    return [
+      ...baseItems,
+      _SummaryItem(
+        icon: Icons.military_tech_outlined,
+        label: 'Dominan',
+        value: dominant?.label ?? '-',
+      ),
+    ];
+  }
+
+  List<Widget> _contentForRole(
+    List<Assessment> filtered,
+    List<Assessment> filteredPrevious,
+  ) {
+    final period = _selectedPeriod;
+    final anchor = ProgressAnalytics.trendAnchor(
+      assessments: filtered,
+      periodEnd: period?.endDate,
     );
+    final rosterCounts = <String, int>{};
+    for (final student in _students) {
+      if (!student.isActive) {
+        continue;
+      }
+      rosterCounts[student.branchId] = (rosterCounts[student.branchId] ?? 0) + 1;
+    }
+    final branchSummaries = ProgressAnalytics.branchSummaries(
+      filtered,
+      rosterCounts: rosterCounts,
+    );
+
+    final widgets = <Widget>[_SummaryRow(items: _summaryItems(filtered))];
+
+    void addCard(Widget card) {
+      widgets
+        ..add(const SizedBox(height: 16))
+        ..add(card);
+    }
+
+    void addPeriodComparison() {
+      if (period == null) {
+        return;
+      }
+      addCard(
+        _PeriodComparisonCard(
+          periodLabel: period.name,
+          previousPeriodLabel: _previousPeriod?.name,
+          current: filtered,
+          previous: filteredPrevious,
+        ),
+      );
+    }
+
+    if (widget.user.isAdmin) {
+      addCard(BranchComparisonCard(summaries: branchSummaries));
+      addCard(_TrendCard(assessments: filtered, anchor: anchor));
+      addCard(
+        _RankingCard(
+          assessments: filtered,
+          title: 'Peringkat per Cabang',
+          groupByBranch: _selectedBranchId == null,
+        ),
+      );
+      addPeriodComparison();
+      addCard(_PredicateCard(assessments: filtered));
+      addCard(_CategoryBreakdownCard(assessments: filtered));
+      return widgets;
+    }
+
+    if (widget.user.isMusyrifah) {
+      if (_showBranchFilter) {
+        addCard(BranchComparisonCard(summaries: branchSummaries));
+      }
+      final attention = ProgressAnalytics.studentsNeedingAttention(
+        current: filtered,
+        previous: filteredPrevious,
+        roster: _students,
+        branchId: _selectedBranchId,
+      );
+      addCard(AttentionCard(entries: attention, periodLabel: period?.name));
+      addCard(_TrendCard(assessments: filtered, anchor: anchor));
+      addCard(
+        _RankingCard(
+          assessments: filtered,
+          title: 'Peringkat Cabang',
+          groupByBranch: _showBranchFilter && _selectedBranchId == null,
+        ),
+      );
+      addPeriodComparison();
+      addCard(_PredicateCard(assessments: filtered));
+      addCard(_CategoryBreakdownCard(assessments: filtered));
+      return widgets;
+    }
+
+    addCard(MyPositionCard(position: _myPosition));
+    addCard(_TrendCard(assessments: filtered, anchor: anchor));
+    addPeriodComparison();
+    addCard(_PredicateCard(assessments: filtered));
+    addCard(_CategoryBreakdownCard(assessments: filtered));
+    return widgets;
   }
 }
 
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.assessments});
+class _SummaryItem {
+  const _SummaryItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
-  final List<Assessment> assessments;
+  final IconData icon;
+  final String label;
+  final String value;
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({required this.items});
+
+  final List<_SummaryItem> items;
 
   @override
   Widget build(BuildContext context) {
-    final average = ProgressAnalytics.averageScore(assessments);
-    final dominant = ProgressAnalytics.dominantPredicate(assessments);
-
     return Row(
       children: [
-        Expanded(
-          child: _MiniStat(
-            icon: Icons.fact_check_outlined,
-            label: 'Penilaian',
-            value: '${assessments.length}',
+        for (var index = 0; index < items.length; index++) ...[
+          if (index > 0) const SizedBox(width: 10),
+          Expanded(
+            child: _MiniStat(
+              icon: items[index].icon,
+              label: items[index].label,
+              value: items[index].value,
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _MiniStat(
-            icon: Icons.speed_rounded,
-            label: 'Rata-rata',
-            value: AppFormatters.score(average),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _MiniStat(
-            icon: Icons.military_tech_outlined,
-            label: 'Dominan',
-            value: dominant?.label ?? '-',
-          ),
-        ),
+        ],
       ],
     );
   }
@@ -447,15 +690,16 @@ class _MiniStat extends StatelessWidget {
 }
 
 class _TrendCard extends StatelessWidget {
-  const _TrendCard({required this.assessments});
+  const _TrendCard({required this.assessments, required this.anchor});
 
   final List<Assessment> assessments;
+  final DateTime anchor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final trend = ProgressAnalytics.monthlyTrend(assessments);
+    final trend = ProgressAnalytics.monthlyTrend(assessments, now: anchor);
     final hasScores = trend.any((point) => point.averageScore != null);
 
     final spots = <FlSpot>[
@@ -979,15 +1223,20 @@ class _MetricRow extends StatelessWidget {
 }
 
 class _RankingCard extends StatelessWidget {
-  const _RankingCard({required this.assessments});
+  const _RankingCard({
+    required this.assessments,
+    this.title = 'Peringkat Nilai',
+    this.groupByBranch = false,
+  });
 
   final List<Assessment> assessments;
+  final String title;
+  final bool groupByBranch;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final ranking = ProgressAnalytics.ranking(assessments, limit: 5);
 
     return Card(
       child: Padding(
@@ -996,37 +1245,113 @@ class _RankingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Peringkat Nilai',
+              title,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 2),
             Text(
-              'Berdasarkan rata-rata nilai numerik seluruh kategori.',
+              'Berdasarkan rata-rata nilai numerik pada filter ini.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 12),
-            if (ranking.isEmpty)
-              Text(
-                'Belum ada penilaian bernilai numerik untuk diperingkat.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-              )
+            if (groupByBranch)
+              ..._branchSections(context)
             else
-              for (var index = 0; index < ranking.length; index++) ...[
-                _RankingRow(index: index, entry: ranking[index]),
-                if (index != ranking.length - 1)
-                  const Divider(height: 16),
-              ],
+              ..._flatSection(context),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _flatSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final ranking = ProgressAnalytics.ranking(assessments, limit: 5);
+
+    if (ranking.isEmpty) {
+      return [
+        Text(
+          'Belum ada penilaian bernilai numerik untuk diperingkat.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.5,
+          ),
+        ),
+      ];
+    }
+
+    return [
+      for (var index = 0; index < ranking.length; index++) ...[
+        _RankingRow(index: index, entry: ranking[index]),
+        if (index != ranking.length - 1) const Divider(height: 16),
+      ],
+    ];
+  }
+
+  List<Widget> _branchSections(BuildContext context) {
+    final theme = Theme.of(context);
+    final rowsByBranch = <String, List<Assessment>>{};
+    for (final assessment in assessments) {
+      rowsByBranch
+          .putIfAbsent(assessment.branchId, () => [])
+          .add(assessment);
+    }
+
+    final sections = <Widget>[];
+    final branchIds = rowsByBranch.keys.toList()
+      ..sort((first, second) {
+        final firstName = rowsByBranch[first]!.first.branchName;
+        final secondName = rowsByBranch[second]!.first.branchName;
+        return firstName.toLowerCase().compareTo(secondName.toLowerCase());
+      });
+
+    for (final branchId in branchIds) {
+      final rows = rowsByBranch[branchId]!;
+      final ranking = ProgressAnalytics.ranking(rows, limit: 3);
+      if (ranking.isEmpty) {
+        continue;
+      }
+      sections.add(
+        Padding(
+          key: ValueKey('ranking-branch-$branchId'),
+          padding: const EdgeInsets.only(top: 4, bottom: 6),
+          child: Text(
+            rows.first.branchName,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.emeraldDeep,
+            ),
+          ),
+        ),
+      );
+      for (var index = 0; index < ranking.length; index++) {
+        sections.add(_RankingRow(index: index, entry: ranking[index]));
+        if (index != ranking.length - 1) {
+          sections.add(const Divider(height: 12));
+        }
+      }
+      if (branchId != branchIds.last) {
+        sections.add(const Divider(height: 20));
+      }
+    }
+
+    if (sections.isEmpty) {
+      sections.add(
+        Text(
+          'Belum ada penilaian bernilai numerik untuk diperingkat.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.5,
+          ),
+        ),
+      );
+    }
+
+    return sections;
   }
 }
 
