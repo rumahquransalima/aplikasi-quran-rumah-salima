@@ -385,6 +385,8 @@ atas, sebagian lebih mudah lewat UI.
 
 - **Home**: ringkasan seluruh cabang, akses cepat input penilaian, dan
   **Manajemen Data**.
+- **Perkembangan**: ringkasan lintas cabang, perbandingan rata-rata cabang,
+  dan peringkat per cabang.
 - **Manajemen Data**:
   - **Cabang** — tambah/ubah/nonaktifkan cabang.
   - **Mahasantri** — data santri, NIS, cabang, tautan akun.
@@ -414,8 +416,8 @@ Tab lain:
 
 - **Riwayat** — cari nama/NIS, filter kategori/cabang/periode, buka detail,
   koreksi penilaian.
-- **Perkembangan** — grafik tren, distribusi predikat, ranking, perbandingan
-  periode.
+- **Perkembangan** — grafik tren, distribusi predikat, **Perlu Perhatian**,
+  peringkat cabang, dan perbandingan periode.
 - **Rapor PDF** — rapor individu atau laporan gabungan sesuai cabang tugas.
 
 Musyrifah **tidak bisa menghapus** penilaian. Penghapusan hanya oleh admin dan
@@ -424,7 +426,8 @@ tercatat di audit log.
 ### 5.3 Mahasantri
 
 - **Home** — ringkasan nilai pribadi.
-- **Perkembangan** — tren dan ranking pribadi.
+- **Perkembangan** — tren, distribusi, dan **posisi pribadi** (peringkat dalam
+  cabang tanpa data santri lain).
 - **Riwayat** — seluruh penilaian milik sendiri.
 - **Profil** — ubah nama/telepon, unduh rapor PDF, logout.
 
@@ -440,6 +443,8 @@ Mahasantri tidak dapat melihat nilai, ranking, atau data mahasantri lain.
 - [ ] Manajemen Data bisa membuka cabang, mahasantri, pengguna, penugasan,
       periode, rubrik, dan audit log.
 - [ ] Bisa input, koreksi, dan hapus penilaian.
+- [ ] Perkembangan menampilkan perbandingan cabang dan peringkat per cabang,
+      tanpa posisi pribadi.
 - [ ] Rapor individu dan laporan gabungan bisa dibuat.
 
 ### Musyrifah
@@ -449,11 +454,15 @@ Mahasantri tidak dapat melihat nilai, ranking, atau data mahasantri lain.
 - [ ] Bisa koreksi penilaian.
 - [ ] Tidak bisa menghapus penilaian.
 - [ ] Riwayat, perkembangan, dan rapor hanya memuat cabang tugasnya.
+- [ ] Perkembangan menampilkan Perlu Perhatian dan peringkat cabang, bukan
+      posisi pribadi.
 
 ### Mahasantri
 
 - [ ] Hanya melihat penilaian dan profil sendiri.
 - [ ] Riwayat dan grafik pribadi tampil.
+- [ ] Perkembangan menampilkan posisi pribadi tanpa nama atau nilai santri
+      lain.
 - [ ] Rapor PDF pribadi bisa diunduh.
 - [ ] Tidak melihat data santri lain.
 

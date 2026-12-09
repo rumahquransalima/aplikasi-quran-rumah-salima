@@ -101,6 +101,7 @@ Migration berada di `supabase/migrations/` dan **wajib dijalankan berurutan**:
 1. `20261102100000_initial_schema.sql`
 2. `20261102101000_rls_policies.sql`
 3. `20261115100000_assessment_rubrics.sql` (rubrik penilaian + RLS)
+4. `20261207120000_progress_position_rpc.sql` (RPC posisi pribadi mahasantri)
 
 ### Opsi A — Supabase SQL Editor (paling mudah)
 
@@ -108,7 +109,8 @@ Migration berada di `supabase/migrations/` dan **wajib dijalankan berurutan**:
 2. Copy-paste isi migration 001, klik **Run**.
 3. Copy-paste isi migration 002, klik **Run**.
 4. Copy-paste isi migration 003, klik **Run**.
-5. Pastikan tidak ada error.
+5. Copy-paste isi migration 004, klik **Run**.
+6. Pastikan tidak ada error.
 
 ### Opsi B — Supabase CLI
 
@@ -121,7 +123,7 @@ npx supabase db push
 > **Penting:** migration 001 membuat tipe dan tabel tanpa `IF NOT EXISTS`.
 > Jalankan 001–002 hanya pada project baru. Jika tabel sudah ada, jangan ulangi;
 > periksa object yang sudah terpasang lalu cukup jalankan migration yang belum
-> diterapkan (misalnya hanya 003 untuk rubrik).
+> diterapkan (misalnya hanya 003 untuk rubrik dan 004 untuk RPC posisi).
 
 Verifikasi hasil migration di SQL Editor:
 
@@ -136,6 +138,37 @@ where relnamespace = 'public'::regnamespace
   and relkind = 'r'
   and not relrowsecurity;
 ```
+
+### RPC Posisi Pribadi (`get_my_progress_position`)
+
+Mahasantri memakai RPC ini untuk melihat posisi pribadi di cabangnya. Server
+hanya mengembalikan agregat; nama, nilai, atau peringkat santri lain tidak
+pernah dikirim ke perangkat.
+
+Parameter (semua opsional):
+
+- `p_from date` — awal rentang tanggal penilaian.
+- `p_to date` — akhir rentang tanggal penilaian.
+- `p_category assessment_category` — filter kategori penilaian.
+
+Hasil: `position`, `total_students`, `average_score`, `cohort_average`.
+RPC mengembalikan 0 baris bila akun belum terhubung ke baris `students` atau
+belum ada nilai numerik pada filter tersebut.
+
+Contoh pemanggilan dari Flutter:
+
+```dart
+final rows = await Supabase.instance.client.rpc<dynamic>(
+  'get_my_progress_position',
+  params: {
+    'p_from': '2026-07-01',
+    'p_to': '2026-12-31',
+    'p_category': 'ziyadah',
+  },
+);
+```
+
+Hak akses: `execute` hanya untuk role `authenticated`; role `anon` ditolak.
 
 ---
 
@@ -273,6 +306,7 @@ untuk akun tersebut.
 | `academic_periods` | Semua (CRUD) | Semua (read) | Semua (read) |
 | `assessments` | Semua (CRUD) | Cabang tugas (read/insert/update) | Milik sendiri (read) |
 | `assessment_audit_logs` | Semua (read) | Tidak ada | Tidak ada |
+| Posisi perkembangan pribadi | — | — | Punya sendiri (agregat) |
 
 Catatan:
 - Musyrifah **tidak boleh menghapus** penilaian. Hapus hanya admin.
@@ -412,7 +446,7 @@ Hasil terakhir harus kosong.
 ## 12. Checklist Setelah Migration
 
 - [ ] `env.json` berisi URL + publishable key proyek.
-- [ ] Migration 001, 002, dan 003 sukses tanpa error.
+- [ ] Migration 001, 002, 003, dan 004 sukses tanpa error.
 - [ ] Rubrik default tampil di **Manajemen Data → Rubrik Penilaian** dan pada
       form penilaian setelah predikat dipilih.
 - [ ] Provider Email aktif dan redirect URL `rumahquransalima://auth-callback`
@@ -427,6 +461,7 @@ Hasil terakhir harus kosong.
 - [ ] Unduh rapor individu dan laporan gabungan sudah dicoba untuk ketiga role
       di perangkat (roadmap Phase 5).
 - [ ] Ranking dan perbandingan periode tampil sesuai data cabang tiap role.
+- [ ] RPC posisi pribadi berhasil dijalankan untuk akun mahasantri yang tertaut.
 - [ ] Periode akademik default sudah dibuat dan langsung terpilih saat tab
       Riwayat/Perkembangan dibuka.
 - [ ] Riwayat memuat lebih dari satu halaman (gulir ke bawah) dan pencarian
