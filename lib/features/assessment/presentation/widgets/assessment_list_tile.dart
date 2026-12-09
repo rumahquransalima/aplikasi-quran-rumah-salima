@@ -107,6 +107,27 @@ class AssessmentListTile extends StatelessWidget {
                           fontSize: 11,
                         ),
                       ),
+                      if (assessment.wasUpdated) ...[
+                        const Spacer(),
+                        Icon(
+                          Icons.edit_note_rounded,
+                          size: 14,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'Diperbarui '
+                            '${AppFormatters.shortDate(assessment.updatedAt!)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],

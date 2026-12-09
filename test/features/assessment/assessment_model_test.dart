@@ -37,6 +37,14 @@ void main() {
     expect(assessment.juzLabel, '1a – 2b');
   });
 
+  test('wasUpdated hanya true jika penilaian pernah dikoreksi', () {
+    expect(Assessment.fromJson(json).wasUpdated, isTrue);
+
+    final fresh = Map<String, dynamic>.from(json)
+      ..['updated_at'] = '2026-11-02T10:00:00Z';
+    expect(Assessment.fromJson(fresh).wasUpdated, isFalse);
+  });
+
   test('payload insert tidak memuat identitas yang dikunci server', () {
     final draft = AssessmentDraft(
       studentId: 's1',

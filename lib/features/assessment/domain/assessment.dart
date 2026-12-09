@@ -97,6 +97,10 @@ class Assessment extends Equatable {
   final DateTime createdAt;
   final DateTime? updatedAt;
 
+  /// True jika penilaian pernah dikoreksi setelah dibuat.
+  bool get wasUpdated =>
+      updatedAt != null && updatedAt!.isAfter(createdAt);
+
   String get juzLabel {
     if (juzStart == null && juzEnd == null) {
       return '-';

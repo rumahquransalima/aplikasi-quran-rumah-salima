@@ -256,27 +256,54 @@ class _AssessmentDetailSheetState extends State<_AssessmentDetailSheet> {
                 ],
               ),
             ),
-            if (assessment.updatedAt != null &&
-                assessment.updatedAt!.isAfter(assessment.createdAt)) ...[
+            if (assessment.wasUpdated) ...[
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Icon(
-                    Icons.edit_note_rounded,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Terakhir dikoreksi '
-                      '${AppFormatters.shortDate(assessment.updatedAt!)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colorScheme.outlineVariant),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.edit_note_rounded,
+                      size: 18,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Penilaian ini diperbarui pada '
+                            '${AppFormatters.shortDate(assessment.updatedAt!)}.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.user.isAdmin
+                                ? 'Nilai terbaru sudah ditampilkan. Jejak '
+                                      'perubahan tersedia di audit log di '
+                                      'bawah.'
+                                : 'Nilai terbaru sudah ditampilkan di atas. '
+                                      'Hubungi musyrifah atau admin jika '
+                                      'ingin penjelasan perubahan.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
             if (_canCorrect || _canDelete) ...[
